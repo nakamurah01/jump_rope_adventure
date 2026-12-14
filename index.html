@@ -338,7 +338,10 @@
             </div>
 
             <div class="mt-6 flex gap-3">
-                <button onclick="saveProfile()" id="btn-save-profile" class="btn-ud flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-2xl text-sm sm:text-base cursor-pointer shadow-md">
+                <button type="button" id="btn-cancel-profile" onclick="closeProfileModal()" class="btn-ud px-5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-3.5 rounded-2xl text-sm sm:text-base cursor-pointer hidden">
+                    とじる
+                </button>
+                <button type="button" onclick="saveProfile()" id="btn-save-profile" class="btn-ud flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-2xl text-sm sm:text-base cursor-pointer shadow-md">
                     けってい！
                 </button>
             </div>
@@ -476,45 +479,70 @@
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // グローバル変数へのブリッジ
+        // グローバル変数へのブリッジ（確実な認証セッション維持＆自動保存）
         window.cloudStorage = {
             db: null,
             auth: null,
             user: null,
             appId: typeof __app_id !== 'undefined' ? __app_id : 'nishihara-nawatobi-app',
             isReady: false,
+            initPromise: null,
+            pendingState: null,
 
-            async init() {
-                try {
-                    if (typeof __firebase_config === 'undefined') {
-                        console.warn("Firebase config not found, running in session mode.");
+            init() {
+                if (this.initPromise) return this.initPromise;
+                this.initPromise = (async () => {
+                    try {
+                        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                            console.warn("Firebase config not found.");
+                            this.isReady = true;
+                            if (window.onStorageReady) window.onStorageReady(null);
+                            return;
+                        }
+                        const firebaseConfig = JSON.parse(__firebase_config);
+                        const app = initializeApp(firebaseConfig);
+                        this.auth = getAuth(app);
+                        this.db = getFirestore(app);
+
+                        // 既存のログインセッションがあれば優先して再利用し、同じuidを維持する
+                        const existingUser = await new Promise((resolve) => {
+                            const unsub = onAuthStateChanged(this.auth, (u) => {
+                                unsub();
+                                resolve(u);
+                            });
+                        });
+
+                        if (existingUser) {
+                            this.user = existingUser;
+                        } else if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            const cred = await signInWithCustomToken(this.auth, __initial_auth_token);
+                            this.user = cred.user;
+                        } else {
+                            const cred = await signInAnonymously(this.auth);
+                            this.user = cred.user;
+                        }
+
                         this.isReady = true;
-                        window.onStorageReady(null);
-                        return;
+
+                        // 初期化完了前に保存リクエストが溜まっていた場合は先に保存を実行
+                        if (this.pendingState) {
+                            const toSave = this.pendingState;
+                            this.pendingState = null;
+                            await this.saveUserData(toSave);
+                        }
+
+                        // ユーザー固有パスからデータ読み込み（RULE 1）
+                        const savedData = await this.loadUserData();
+                        if (window.onStorageReady) {
+                            window.onStorageReady(savedData);
+                        }
+                    } catch (err) {
+                        console.error("Cloud init error:", err);
+                        this.isReady = true;
+                        if (window.onStorageReady) window.onStorageReady(null);
                     }
-                    const firebaseConfig = JSON.parse(__firebase_config);
-                    const app = initializeApp(firebaseConfig);
-                    this.auth = getAuth(app);
-                    this.db = getFirestore(app);
-
-                    // 認証を先に完了させる（RULE 3）
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(this.auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(this.auth);
-                    }
-
-                    this.user = this.auth.currentUser;
-                    this.isReady = true;
-
-                    // ユーザー固有パスからデータ読み込み（RULE 1）
-                    const savedData = await this.loadUserData();
-                    window.onStorageReady(savedData);
-                } catch (err) {
-                    console.error("Cloud init error:", err);
-                    this.isReady = true;
-                    window.onStorageReady(null);
-                }
+                })();
+                return this.initPromise;
             },
 
             async loadUserData() {
@@ -535,43 +563,56 @@
                 const syncText = document.getElementById("sync-text");
                 if (syncText) syncText.textContent = "ほぞんちゅう…";
 
-                if (!this.db || !this.user) {
-                    if (syncText) syncText.textContent = "きろくずみ";
+                if (!this.isReady) {
+                    this.pendingState = JSON.parse(JSON.stringify(stateObj));
+                    await this.init();
                     return;
                 }
+
+                if (!this.db || !this.user) {
+                    if (syncText) syncText.textContent = "みせつぞく";
+                    return;
+                }
+
                 try {
                     const docRef = doc(this.db, 'artifacts', this.appId, 'users', this.user.uid, 'nawatobi_records', 'main_profile');
-                    await setDoc(docRef, {
-                        profile: stateObj.profile,
-                        profileConfigured: stateObj.profileConfigured,
-                        completedTricks: stateObj.completedTricks,
-                        coins: stateObj.coins,
-                        gachaPullsCool: stateObj.gachaPullsCool,
-                        gachaPullsCute: stateObj.gachaPullsCute,
-                        unlockedItemsCool: stateObj.unlockedItemsCool,
-                        unlockedItemsCute: stateObj.unlockedItemsCute,
-                        itemCountsCool: stateObj.itemCountsCool,
-                        itemCountsCute: stateObj.itemCountsCute,
-                        currentTab: stateObj.currentTab,
-                        soundEnabled: stateObj.soundEnabled,
+                    const payload = {
+                        profile: {
+                            grade: Number(stateObj.profile?.grade) || 1,
+                            classNum: Number(stateObj.profile?.classNum) || 1,
+                            number: Number(stateObj.profile?.number) || 1,
+                            name: String(stateObj.profile?.name || ""),
+                            charType: stateObj.profile?.charType || "cool"
+                        },
+                        profileConfigured: Boolean(stateObj.profileConfigured),
+                        completedTricks: Array.isArray(stateObj.completedTricks) ? [...stateObj.completedTricks] : [],
+                        coins: Number(stateObj.coins) || 0,
+                        gachaPullsCool: Number(stateObj.gachaPullsCool) || 0,
+                        gachaPullsCute: Number(stateObj.gachaPullsCute) || 0,
+                        unlockedItemsCool: Array.isArray(stateObj.unlockedItemsCool) ? [...stateObj.unlockedItemsCool] : [],
+                        unlockedItemsCute: Array.isArray(stateObj.unlockedItemsCute) ? [...stateObj.unlockedItemsCute] : [],
+                        itemCountsCool: { ...(stateObj.itemCountsCool || {}) },
+                        itemCountsCute: { ...(stateObj.itemCountsCute || {}) },
+                        currentTab: stateObj.currentTab || "front",
+                        soundEnabled: stateObj.soundEnabled !== false,
                         updatedAt: Date.now()
-                    }, { merge: true });
+                    };
+
+                    await setDoc(docRef, payload, { merge: true });
 
                     if (syncText) {
-                        const g = stateObj.profile?.grade || 1;
+                        const g = payload.profile.grade;
                         syncText.textContent = g >= 4 ? "保存完了" : "ほぞんかんりょう";
                     }
                 } catch (e) {
                     console.error("Save error:", e);
-                    if (syncText) syncText.textContent = "エラー";
+                    if (syncText) syncText.textContent = "ほぞんエラー";
                 }
             }
         };
 
-        // 起動時に初期化実行
-        window.addEventListener('DOMContentLoaded', () => {
-            window.cloudStorage.init();
-        });
+        // スクリプト評価直後に即座に初期化開始
+        window.cloudStorage.init();
     </script>
 
     <script>
@@ -1165,21 +1206,26 @@
         };
 
         let tempSelectedCharType = "cool";
+        let isInitialStorageLoaded = false;
 
         window.onStorageReady = function(loadedData) {
+            isInitialStorageLoaded = true;
             if (loadedData) {
                 appState = {
                     ...appState,
                     ...loadedData,
                     profile: { ...appState.profile, ...(loadedData.profile || {}) },
+                    completedTricks: Array.isArray(loadedData.completedTricks) ? loadedData.completedTricks : [],
+                    unlockedItemsCool: Array.isArray(loadedData.unlockedItemsCool) ? loadedData.unlockedItemsCool : [],
+                    unlockedItemsCute: Array.isArray(loadedData.unlockedItemsCute) ? loadedData.unlockedItemsCute : [],
                     itemCountsCool: loadedData.itemCountsCool || {},
                     itemCountsCute: loadedData.itemCountsCute || {}
                 };
                 // 既存データでunlockedItemsにあるがitemCountsに未登録のものを1個として補完
-                (appState.unlockedItemsCool || []).forEach(id => {
+                appState.unlockedItemsCool.forEach(id => {
                     if (!appState.itemCountsCool[id]) appState.itemCountsCool[id] = 1;
                 });
-                (appState.unlockedItemsCute || []).forEach(id => {
+                appState.unlockedItemsCute.forEach(id => {
                     if (!appState.itemCountsCute[id]) appState.itemCountsCute[id] = 1;
                 });
             }
@@ -1188,14 +1234,16 @@
             renderAll();
 
             // 初回未設定のときだけプロフィール入力モーダルを表示（2回目以降は自動スキップ）
-            const hasSavedProfile = appState.profileConfigured || Boolean(appState.profile.name && appState.profile.name.trim().length > 0);
+            const hasSavedProfile = Boolean(appState.profileConfigured) || Boolean(appState.profile.name && appState.profile.name.trim().length > 0);
             if (!hasSavedProfile) {
                 openProfileModal();
+            } else {
+                document.getElementById("profile-modal").classList.add("hidden");
             }
         };
 
         function persistState() {
-            if (window.cloudStorage && window.cloudStorage.isReady) {
+            if (window.cloudStorage) {
                 window.cloudStorage.saveUserData(appState);
             }
         }
@@ -1708,7 +1756,21 @@
             document.getElementById("input-name").value = appState.profile.name;
             selectCharTypeInModal(appState.profile.charType || "cool");
             previewGradeChange();
+
+            // すでに設定済みの場合は「とじる」ボタンも表示して強制しない
+            const cancelBtn = document.getElementById("btn-cancel-profile");
+            if (cancelBtn) {
+                if (appState.profileConfigured) {
+                    cancelBtn.classList.remove("hidden");
+                } else {
+                    cancelBtn.classList.add("hidden");
+                }
+            }
             modal.classList.remove("hidden");
+        }
+
+        function closeProfileModal() {
+            document.getElementById("profile-modal").classList.add("hidden");
         }
 
         function previewGradeChange() {
@@ -1945,6 +2007,12 @@
         window.onload = function () {
             initProfileSelects();
             renderAll();
+            // すでにストレージ読み込みが完了済みだった場合のフォールバック確認
+            if (window.cloudStorage && window.cloudStorage.isReady && !isInitialStorageLoaded) {
+                window.cloudStorage.loadUserData().then(data => {
+                    if (!isInitialStorageLoaded) window.onStorageReady(data);
+                });
+            }
         };
     </script>
 </body>
