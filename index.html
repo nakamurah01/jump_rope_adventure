@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>にしはら なわとびカード</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: ユニバーサルデザインフォント BIZ UDPGothic & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+    <!-- Tone.js for sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti for celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* ユニバーサルデザイン：白ベース＆UDフォント設定 */
+        body {
+            font-family: 'BIZ UDPGothic', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            min-height: 100vh;
+            user-select: none;
+            line-height: 1.6;
+            letter-spacing: 0.02em;
+            transition: background-color 0.3s ease;
+        }
+
+        /* テーマ別背景（白ベースを維持しつつ雰囲気を変更） */
+        body.theme-cool {
+            background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+        }
+        body.theme-cute {
+            background: linear-gradient(180deg, #ffffff 0%, #fdf2f8 100%);
+        }
+
+        .font-num {
+            font-family: 'Outfit', 'BIZ UDPGothic', sans-serif;
+        }
+
+        /* 合格スタンプの出現アニメーション */
+        @keyframes stampPop {
+            0% { transform: scale(1.8) rotate(-8deg); opacity: 0; }
+            65% { transform: scale(0.95) rotate(2deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .stamp-pop {
+            animation: stampPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* ガチャカプセルの揺れアニメーション */
+        @keyframes shake {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-12deg) scale(1.05); }
+            50% { transform: rotate(12deg) scale(1.05); }
+            75% { transform: rotate(-8deg) scale(1.02); }
+        }
+        .animate-shake {
+            animation: shake 0.5s ease-in-out infinite;
+        }
+
+        /* UD配慮のカスタムスクロールバー（視認性の高いライト仕様） */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* 押しやすいボタン反応 */
+        .btn-ud {
+            transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-ud:active {
+            transform: scale(0.97);
+        }
+
+        /* 白ベース・高コントラストカードパネル */
+        .ud-card {
+            background-color: #ffffff;
+            border: 2px solid #e2e8f0;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+        }
+        body.theme-cute .ud-card {
+            border-color: #fbcfe8;
+            box-shadow: 0 4px 16px rgba(236, 72, 153, 0.07);
+        }
+    </style>
+</head>
+<body class="pb-12 antialiased theme-cool">
+
+    <!-- ヘッダー＆プロフィールバー（白ベース・高視認性） -->
+    <header id="app-header" class="bg-white/95 backdrop-blur-md sticky top-0 z-30 border-b-2 border-slate-200 shadow-sm transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- タイトル＆保存ステータス -->
+            <div class="flex items-center gap-3">
+                <div id="header-logo-box" class="w-11 h-11 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center shadow-sm shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 id="app-title" class="text-lg sm:text-xl font-bold tracking-wide text-slate-900">
+                            にしはら なわとびカード
+                        </h1>
+                        <span id="sync-status" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-300 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <span id="sync-text">ほぞんずみ</span>
+                        </span>
+                    </div>
+                    <p id="app-subtitle" class="text-xs font-bold text-slate-600">めざせ！なわとびマスター</p>
+                </div>
+            </div>
+
+            <!-- プロフィール表示＆編集ボタン -->
+            <div id="profile-pill" class="flex items-center gap-2.5 bg-slate-100 px-3.5 py-2 rounded-2xl border border-slate-300">
+                <div class="text-xs sm:text-sm font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
+                    <span id="disp-grade" class="bg-white text-slate-900 border border-slate-300 px-2.5 py-0.5 rounded-lg font-num">1ねん</span>
+                    <span id="disp-class" class="bg-white text-slate-900 border border-slate-300 px-2.5 py-0.5 rounded-lg">1くみ</span>
+                    <span id="disp-number" class="bg-white text-slate-900 border border-slate-300 px-2.5 py-0.5 rounded-lg">1ばん</span>
+                    <span id="disp-name" class="font-bold text-sm sm:text-base text-slate-950 ml-1">なまえ</span>
+                </div>
+                <button id="btn-open-profile" onclick="openProfileModal()" class="btn-ud bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-3 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer shadow-sm">
+                    <span>✎</span>
+                    <span id="btn-edit-profile">へんこう</span>
+                </button>
+            </div>
+
+            <!-- コイン＆サウンド＆スプレッドシート出力 -->
+            <div class="flex items-center gap-2">
+                <div class="bg-amber-50 border-2 border-amber-300 px-3.5 py-1.5 rounded-2xl flex items-center gap-1.5">
+                    <span class="text-amber-600 text-base font-bold">★</span>
+                    <span id="coin-count" class="font-num font-black text-base sm:text-lg text-amber-900">0</span>
+                </div>
+                <button id="btn-export-open" onclick="openExportModal()" class="btn-ud bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-700 font-bold text-xs sm:text-sm px-3 py-2 rounded-2xl flex items-center gap-1.5 cursor-pointer shadow-sm" title="スプレッドシート用にきろくをだす">
+                    <span>📊</span>
+                    <span id="btn-export-label" class="hidden sm:inline">きろく出力</span>
+                </button>
+                <button id="sound-toggle" onclick="toggleSound()" class="p-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 transition cursor-pointer" title="おとの オン・オフ">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ（2カラム構成） -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- 左カラム：現在の級・ごほうびガチャ＆コレクション図鑑 (5カラム) -->
+        <div class="lg:col-span-5 space-y-6">
+
+            <!-- 1. 現在の級＆合格数ステータスカード -->
+            <div class="ud-card rounded-3xl p-5 relative overflow-hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <span id="label-current-rank" class="text-xs font-bold tracking-wider text-slate-800 bg-slate-100 border border-slate-300 px-3 py-1 rounded-full">
+                        げんざいの きゅう
+                    </span>
+                    <span class="text-xs sm:text-sm font-bold text-slate-700">
+                        <span id="label-passed-count">ごうかくの かず</span>：
+                        <strong id="passed-count" class="font-num text-xl font-black text-slate-950 ml-0.5">0</strong>
+                        <span class="font-num text-slate-500">/ 58</span>
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <!-- 級のエンブレム表示 -->
+                    <div id="rank-badge" class="w-20 h-20 rounded-2xl bg-slate-900 text-amber-400 flex flex-col items-center justify-center shadow-md shrink-0 border-2 border-slate-800">
+                        <span id="rank-text" class="text-xl sm:text-2xl font-black tracking-tight leading-none">10きゅう</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p id="rank-message" class="font-bold text-slate-900 text-sm mb-2">
+                            まずは 1つ ごうかく しよう！
+                        </p>
+                        <!-- 次の級までのプログレスバー -->
+                        <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden p-0.5 border border-slate-300">
+                            <div id="rank-progress-bar" class="bg-blue-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p id="next-rank-hint" class="text-xs font-bold text-slate-600 mt-1.5 text-right">
+                            つぎの きゅう まで あと 6こ
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. ごほうびガチャ＆コレクション図鑑（メイン機能として拡大） -->
+            <div class="ud-card rounded-3xl p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="label-gacha-title" class="text-xs font-bold text-slate-800 bg-slate-100 border border-slate-300 px-3 py-1 rounded-full">
+                            ごほうびガチャ＆ずかん
+                        </span>
+                        <span id="theme-type-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
+                            ⚡ かっこいいコース
+                        </span>
+                    </div>
+                    <span class="font-num text-xs sm:text-sm font-bold text-slate-700">
+                        <span id="collection-count" class="text-slate-950 font-black">0</span> / 20 <span id="label-items" class="font-sans">しゅるい</span>
+                    </span>
+                </div>
+
+                <div id="gacha-box-panel" class="bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 flex items-center justify-between gap-3 mb-5">
+                    <div>
+                        <p id="gacha-desc" class="text-xs sm:text-sm font-bold text-slate-900">
+                            コイン 10まいで 1かい まわせるよ！
+                        </p>
+                        <p id="gacha-subdesc" class="text-xs font-bold text-slate-600 mt-0.5">
+                            ごうかく 1つで コイン 10まい ゲット！
+                        </p>
+                    </div>
+                    <button id="btn-gacha" onclick="spinGacha()" class="btn-ud bg-amber-400 hover:bg-amber-300 text-slate-950 border-2 border-amber-500 font-bold px-4 py-3 rounded-2xl text-xs sm:text-sm shrink-0 flex flex-col items-center cursor-pointer shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                        <span class="flex items-center gap-1">★ <span id="btn-gacha-text">ガチャをまわす</span></span>
+                        <span class="font-num text-[11px] bg-white/85 text-slate-900 px-2.5 py-0.5 rounded-full mt-1">10コイン</span>
+                    </button>
+                </div>
+
+                <!-- コレクション一覧グリッド（全20種類：レア度1〜5 × 各4種） -->
+                <div id="collection-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
+                    <!-- JSでアイテムアイコンを描画 -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 右カラム：にしはら なわとびカード本体 (7カラム) -->
+        <div class="lg:col-span-7">
+            <div class="ud-card rounded-3xl p-4 sm:p-6">
+                
+                <!-- カード上部のタブ切り替え＆判定表ボタン -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-4 border-b-2 border-slate-100">
+                    <div class="flex gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+                        <button id="tab-front" onclick="switchTab('front')" class="btn-ud flex-1 sm:flex-none px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-900 text-white cursor-pointer shadow-sm">
+                            <span id="tab-front-text">おもて（まえ・うしろ）</span>
+                        </button>
+                        <button id="tab-back" onclick="switchTab('back')" class="btn-ud flex-1 sm:flex-none px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-slate-700 hover:bg-white cursor-pointer">
+                            <span id="tab-back-text">うら（にじゅう・さんじゅう）</span>
+                        </button>
+                    </div>
+
+                    <!-- 級判定表を見るボタン -->
+                    <button id="btn-rank-table-wrap" onclick="openRankTableModal()" class="btn-ud bg-amber-50 hover:bg-amber-100 text-slate-900 border-2 border-amber-300 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-2xl flex items-center justify-center gap-1.5 cursor-pointer">
+                        <span>🏆</span>
+                        <span id="btn-rank-table">きゅうの はんていひょう</span>
+                    </button>
+                </div>
+
+                <!-- 使い方ミニガイド（UD配慮：高コントラスト案内バー） -->
+                <div id="guide-banner" class="bg-blue-50 border-2 border-blue-200 rounded-2xl px-4 py-3 mb-4 flex items-center justify-between text-xs sm:text-sm font-bold text-slate-900">
+                    <span id="card-guide-text">💡 できた わざを タップすると ごうかくスタンプが おせるよ！</span>
+                    <span id="tab-progress-text" class="font-num font-black bg-white text-slate-900 px-3 py-1 rounded-xl border border-slate-300 shrink-0 ml-2">0 / 30</span>
+                </div>
+
+                <!-- なわとび技リストコンテナ -->
+                <div id="tricks-container" class="space-y-4 max-h-[68vh] overflow-y-auto pr-1">
+                    <!-- JSで技のグループと項目を生成 -->
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- モーダル1：プロフィール＆デザイン・キャラ選択 -->
+    <!-- ========================================== -->
+    <div id="profile-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-2 border-slate-200 text-slate-900 max-h-[92vh] overflow-y-auto">
+            <h2 id="modal-profile-title" class="text-lg sm:text-xl font-bold text-slate-950 mb-4 flex items-center gap-2">
+                <span class="text-amber-500">★</span> じぶんの ことを おしえてね！
+            </h2>
+
+            <div class="space-y-4">
+                <!-- 学年選択 -->
+                <div>
+                    <label id="label-select-grade" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">がくねん（えらぶと かんじが かわるよ！）</label>
+                    <select id="input-grade" onchange="previewGradeChange()" class="w-full p-3 rounded-2xl border-2 border-slate-300 bg-slate-50 text-slate-950 font-bold text-sm sm:text-base focus:outline-none focus:border-blue-600">
+                        <option value="1">1ねんせい</option>
+                        <option value="2">2年生</option>
+                        <option value="3">3年生</option>
+                        <option value="4">4年生</option>
+                        <option value="5">5年生</option>
+                        <option value="6">6年生</option>
+                    </select>
+                </div>
+
+                <!-- クラス・番号 -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label id="label-select-class" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">くみ</label>
+                        <select id="input-class" class="w-full p-3 rounded-2xl border-2 border-slate-300 bg-slate-50 text-slate-950 font-bold text-sm sm:text-base focus:outline-none focus:border-blue-600">
+                            <!-- JSで1組〜5組を生成 -->
+                        </select>
+                    </div>
+                    <div>
+                        <label id="label-select-number" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">ばんごう</label>
+                        <select id="input-number" class="w-full p-3 rounded-2xl border-2 border-slate-300 bg-slate-50 text-slate-950 font-bold text-sm sm:text-base focus:outline-none focus:border-blue-600">
+                            <!-- JSで1番〜40番を生成 -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 名前（自由記述） -->
+                <div>
+                    <label id="label-input-name" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">なまえ</label>
+                    <input type="text" id="input-name" placeholder="例：にしはら たろう" maxlength="16" class="w-full p-3 rounded-2xl border-2 border-slate-300 bg-slate-50 text-slate-950 font-bold text-sm sm:text-base focus:outline-none focus:border-blue-600 placeholder-slate-400">
+                </div>
+
+                <!-- アイテム集めコース＆デザインテーマ選択（かっこいい→スタイリッシュ / かわいい→ポップ） -->
+                <div>
+                    <label id="label-select-chartype" class="block text-xs sm:text-sm font-bold text-slate-800 mb-2">どちらの アイテムを あつめる？</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <!-- クールなアイテム集め（スタイリッシュデザイン） -->
+                        <button type="button" id="choice-cool" onclick="selectCharTypeInModal('cool')" class="p-4 rounded-2xl border-2 border-slate-900 bg-blue-50 text-center transition cursor-pointer flex flex-col items-center">
+                            <span class="text-4xl mb-1.5">⚡</span>
+                            <span id="choice-cool-title" class="font-bold text-xs sm:text-sm text-slate-950">クールなアイテム集め</span>
+                            <span id="choice-cool-theme" class="text-xs font-bold text-blue-800 bg-white px-2.5 py-0.5 rounded-full border border-blue-200 mt-1.5">スタイリッシュ</span>
+                        </button>
+
+                        <!-- キュートなアイテム集め（ポップデザイン） -->
+                        <button type="button" id="choice-cute" onclick="selectCharTypeInModal('cute')" class="p-4 rounded-2xl border-2 border-slate-300 bg-white text-center transition cursor-pointer flex flex-col items-center">
+                            <span class="text-4xl mb-1.5">💖</span>
+                            <span id="choice-cute-title" class="font-bold text-xs sm:text-sm text-slate-950">キュートなアイテム集め</span>
+                            <span id="choice-cute-theme" class="text-xs font-bold text-pink-700 bg-pink-50 px-2.5 py-0.5 rounded-full border border-pink-200 mt-1.5">ポップ</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 flex gap-3">
+                <button onclick="saveProfile()" id="btn-save-profile" class="btn-ud flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-2xl text-sm sm:text-base cursor-pointer shadow-md">
+                    けってい！
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- モーダル2：級の判定表 -->
+    <!-- ========================================== -->
+    <div id="rank-table-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-slate-200 text-slate-900">
+            <div class="flex items-center justify-between mb-3">
+                <h2 id="modal-rank-title" class="text-lg font-bold text-slate-950 flex items-center gap-2">
+                    <span>🏆</span> きゅうの はんていひょう
+                </h2>
+                <button onclick="closeRankTableModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer">✕</button>
+            </div>
+            <p id="modal-rank-desc" class="text-xs sm:text-sm font-bold text-slate-600 mb-3">
+                ごうかくした かずで きゅうが きまるよ！とくきゅうを めざそう！
+            </p>
+            <div id="rank-table-list" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                <!-- JSで判定表を描画 -->
+            </div>
+            <button onclick="closeRankTableModal()" id="btn-close-rank" class="btn-ud w-full mt-4 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-2xl cursor-pointer">
+                とじる
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- モーダル3：ガチャ演出＆結果表示 -->
+    <!-- ========================================== -->
+    <div id="gacha-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-slate-200 text-center text-slate-900">
+            <h2 id="gacha-modal-title" class="text-lg font-bold text-slate-950 mb-2">ごほうびガチャ</h2>
+            
+            <!-- ガチャアニメーション部分 -->
+            <div id="gacha-anim-stage" class="my-5 py-8 bg-slate-50 rounded-2xl border-2 border-slate-200 flex flex-col items-center justify-center">
+                <div id="gacha-capsule" class="text-6xl animate-shake">🎁</div>
+                <p id="gacha-status-text" class="mt-4 font-bold text-sm text-slate-700 animate-pulse">なにが でるかな…？</p>
+            </div>
+
+            <!-- 結果表示部分 -->
+            <div id="gacha-result-stage" class="my-4 py-6 bg-amber-50 rounded-2xl border-2 border-amber-300 hidden">
+                <span id="gacha-new-badge" class="inline-block bg-amber-400 text-slate-950 text-xs font-bold px-3 py-0.5 rounded-full mb-2">あたらしい アイテム！</span>
+                <div id="gacha-result-icon" class="text-6xl my-2 stamp-pop">👑</div>
+                <h3 id="gacha-result-name" class="text-lg font-bold text-slate-950 mt-2">おうさまのクラウン</h3>
+                <p id="gacha-result-rarity" class="text-xs sm:text-sm font-bold text-amber-800 mt-1">レア度：★★★</p>
+            </div>
+
+            <button id="btn-close-gacha" onclick="closeGachaModal()" class="btn-ud w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-2xl hidden cursor-pointer">
+                OK！
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- モーダル4：達成状況の記録・Googleスプレッドシート出力＆ダウンロード -->
+    <!-- ========================================== -->
+    <div id="export-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-2 border-slate-200 text-slate-900 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3">
+                <h2 id="modal-export-title" class="text-lg sm:text-xl font-bold text-slate-950 flex items-center gap-2">
+                    <span>📊</span> たっせいじょうきょうの きろく・ほぞん
+                </h2>
+                <button onclick="closeExportModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer">✕</button>
+            </div>
+
+            <p id="modal-export-desc" class="text-xs sm:text-sm font-bold text-slate-600 mb-4">
+                がんばった きろくを Googleスプレッドシートに ほぞんしたり、ファイルとして ダウンロードしたり できるよ！
+            </p>
+
+            <!-- 現在の達成サマリープレビュー -->
+            <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 mb-4 space-y-2 text-xs sm:text-sm">
+                <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                    <span class="font-bold text-slate-600" id="exp-lbl-student">じどう：</span>
+                    <span class="font-bold text-slate-950" id="exp-val-student">1ねん 1くみ 1ばん なまえ</span>
+                </div>
+                <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                    <span class="font-bold text-slate-600" id="exp-lbl-rank">げんざいの きゅう：</span>
+                    <span class="font-black text-base text-blue-700" id="exp-val-rank">10きゅう</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="font-bold text-slate-600" id="exp-lbl-passed">ごうかくした わざ：</span>
+                    <span class="font-num font-black text-base text-emerald-700" id="exp-val-passed">0 / 58</span>
+                </div>
+            </div>
+
+            <!-- アクションボタン2種（ダウンロード＆スプレッドシート貼り付け用コピー） -->
+            <div class="space-y-3">
+                <!-- 1. CSVファイルダウンロード（Googleスプレッドシートでそのまま開ける形式） -->
+                <button onclick="downloadSpreadsheetCSV()" class="btn-ud w-full bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-700 font-bold py-3.5 px-4 rounded-2xl text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer shadow-md">
+                    <span>⬇️</span>
+                    <span id="btn-download-csv">スプレッドシート用ファイルを ダウンロード (.csv)</span>
+                </button>
+
+                <!-- 2. Googleスプレッドシートへ直接貼り付け（コピー＆新規シートを開く） -->
+                <div class="bg-blue-50/70 border-2 border-blue-200 rounded-2xl p-3.5 space-y-2.5">
+                    <p id="exp-sheet-guide" class="text-xs font-bold text-slate-700">
+                        💡 Googleスプレッドシートを ひらいて「貼り付け（Ctrl + V）」すると、きれいな 表に なるよ！
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button onclick="copyForGoogleSheets()" class="btn-ud bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer shadow-xs">
+                            <span>📋</span>
+                            <span id="btn-copy-sheet">きろくを コピーする</span>
+                        </button>
+                        <a href="https://sheets.new" target="_blank" rel="noopener noreferrer" onclick="copyForGoogleSheets(true)" class="btn-ud bg-white hover:bg-slate-50 text-blue-800 border-2 border-blue-300 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer text-center">
+                            <span>📗</span>
+                            <span id="btn-open-gsheet">スプレッドシートを ひらく</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- コピー用隠しテキストエリア -->
+            <textarea id="hidden-copy-buffer" class="sr-only" aria-hidden="true"></textarea>
+
+            <button onclick="closeExportModal()" id="btn-close-export" class="btn-ud w-full mt-5 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-2xl cursor-pointer">
+                とじる
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- トースト通知（メッセージボックス） -->
+    <!-- ========================================== -->
+    <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl font-bold text-xs sm:text-sm z-50 transition-all duration-300 opacity-0 pointer-events-none flex items-center gap-2.5 border border-slate-700">
+        <span id="toast-icon">★</span>
+        <span id="toast-msg">メッセージ</span>
+    </div>
+
+    <!-- Firebase SDK (データの永続保存用) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // グローバル変数へのブリッジ
+        window.cloudStorage = {
+            db: null,
+            auth: null,
+            user: null,
+            appId: typeof __app_id !== 'undefined' ? __app_id : 'nishihara-nawatobi-app',
+            isReady: false,
+
+            async init() {
+                try {
+                    if (typeof __firebase_config === 'undefined') {
+                        console.warn("Firebase config not found, running in session mode.");
+                        this.isReady = true;
+                        window.onStorageReady(null);
+                        return;
+                    }
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    this.auth = getAuth(app);
+                    this.db = getFirestore(app);
+
+                    // 認証を先に完了させる（RULE 3）
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(this.auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(this.auth);
+                    }
+
+                    this.user = this.auth.currentUser;
+                    this.isReady = true;
+
+                    // ユーザー固有パスからデータ読み込み（RULE 1）
+                    const savedData = await this.loadUserData();
+                    window.onStorageReady(savedData);
+                } catch (err) {
+                    console.error("Cloud init error:", err);
+                    this.isReady = true;
+                    window.onStorageReady(null);
+                }
+            },
+
+            async loadUserData() {
+                if (!this.db || !this.user) return null;
+                try {
+                    const docRef = doc(this.db, 'artifacts', this.appId, 'users', this.user.uid, 'nawatobi_records', 'main_profile');
+                    const snap = await getDoc(docRef);
+                    if (snap.exists()) {
+                        return snap.data();
+                    }
+                } catch (e) {
+                    console.error("Load error:", e);
+                }
+                return null;
+            },
+
+            async saveUserData(stateObj) {
+                const syncText = document.getElementById("sync-text");
+                if (syncText) syncText.textContent = "ほぞんちゅう…";
+
+                if (!this.db || !this.user) {
+                    if (syncText) syncText.textContent = "きろくずみ";
+                    return;
+                }
+                try {
+                    const docRef = doc(this.db, 'artifacts', this.appId, 'users', this.user.uid, 'nawatobi_records', 'main_profile');
+                    await setDoc(docRef, {
+                        profile: stateObj.profile,
+                        profileConfigured: stateObj.profileConfigured,
+                        completedTricks: stateObj.completedTricks,
+                        coins: stateObj.coins,
+                        gachaPullsCool: stateObj.gachaPullsCool,
+                        gachaPullsCute: stateObj.gachaPullsCute,
+                        unlockedItemsCool: stateObj.unlockedItemsCool,
+                        unlockedItemsCute: stateObj.unlockedItemsCute,
+                        itemCountsCool: stateObj.itemCountsCool,
+                        itemCountsCute: stateObj.itemCountsCute,
+                        currentTab: stateObj.currentTab,
+                        soundEnabled: stateObj.soundEnabled,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+
+                    if (syncText) {
+                        const g = stateObj.profile?.grade || 1;
+                        syncText.textContent = g >= 4 ? "保存完了" : "ほぞんかんりょう";
+                    }
+                } catch (e) {
+                    console.error("Save error:", e);
+                    if (syncText) syncText.textContent = "エラー";
+                }
+            }
+        };
+
+        // 起動時に初期化実行
+        window.addEventListener('DOMContentLoaded', () => {
+            window.cloudStorage.init();
+        });
+    </script>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. 学年別漢字表記辞書（1年生：すべてひらがな / 2〜4年生：習う漢字 / 5・6年生：すべて漢字）
+         * ============================================================================
+         */
+        const GRADE_TEXTS = {
+            1: {
+                appTitle: "にしはら なわとびカード",
+                appSubtitle: "めざせ！なわとびマスター",
+                editBtn: "へんこう",
+                gradeUnit: "ねん",
+                classUnit: "くみ",
+                numberUnit: "ばん",
+                currentRank: "げんざいの きゅう",
+                passedCount: "ごうかくの かず",
+                specialRank: "とくきゅう",
+                rankSuffix: "きゅう",
+                maxRankHint: "さいこうランク たっせい！おめでとう！",
+                nextRankHint: (n) => `つぎの きゅう まで あと ${n}こ`,
+                rankMsgStart: "まずは 1つ ごうかく しよう！",
+                rankMsgMid: "そのちょうし！どんどん チャレンジ！",
+                rankMsgTop: "すごい！にしはら なわとびマスターだ！",
+                gachaTitle: "ごほうびガチャ＆ずかん",
+                itemsUnit: "しゅるい",
+                gachaDesc: "コイン 10まいで 1かい まわせるよ！",
+                gachaSubdesc: "ごうかく 1つで コイン 10まい ゲット！",
+                gachaBtn: "ガチャをまわす",
+                tabFront: "おもて（まえ・うしろ）",
+                tabBack: "うら（にじゅう・さんじゅう）",
+                rankTableBtn: "きゅうの はんていひょう",
+                cardGuide: "💡 できた わざを タップすると ごうかくスタンプが おせるよ！",
+                dirFront: "まえ",
+                dirBack: "うしろ",
+                countUnit: "かい",
+                passedLabel: "ごうかく",
+                tapToPass: "タップ",
+                modalProfileTitle: "じぶんの ことを おしえてね！",
+                selectGrade: "がくねん（えらぶと かんじが かわるよ！）",
+                selectClass: "くみ",
+                selectNumber: "ばんごう",
+                inputName: "なまえ",
+                selectCharType: "どちらの アイテムを あつめる？",
+                coolTitle: "クールなアイテム集め",
+                coolTheme: "スタイリッシュ",
+                cuteTitle: "キュートなアイテム集め",
+                cuteTheme: "ポップ",
+                saveBtn: "けってい！",
+                modalRankTitle: "きゅうの はんていひょう",
+                modalRankDesc: "ごうかくした かずで きゅうが きまるよ！とくきゅうを めざそう！",
+                closeBtn: "とじる",
+                exportBtnLabel: "きろく出力",
+                modalExportTitle: "たっせいじょうきょうの きろく・ほぞん",
+                modalExportDesc: "がんばった きろくを Googleスプレッドシートに ほぞんしたり、ファイルとして ダウンロードしたり できるよ！",
+                downloadCsvBtn: "スプレッドシート用ファイルを ダウンロード (.csv)",
+                sheetGuide: "💡 Googleスプレッドシートを ひらいて「貼り付け（Ctrl + V）」すると、きれいな 表に なるよ！",
+                copySheetBtn: "きろくを コピーする",
+                openGsheetBtn: "スプレッドシートを ひらく"
+            },
+            2: {
+                appTitle: "にしはら なわとびカード",
+                appSubtitle: "めざせ！なわとびマスター",
+                editBtn: "へんこう",
+                gradeUnit: "年",
+                classUnit: "組",
+                numberUnit: "番",
+                currentRank: "げんざいの きゅう",
+                passedCount: "ごうかくの 数",
+                specialRank: "とくきゅう",
+                rankSuffix: "きゅう",
+                maxRankHint: "さいこうランク たっせい！おめでとう！",
+                nextRankHint: (n) => `つぎの きゅう まで あと ${n}こ`,
+                rankMsgStart: "まずは 1つ ごうかく しよう！",
+                rankMsgMid: "そのちょうし！どんどん チャレンジ！",
+                rankMsgTop: "すごい！にしはら なわとびマスターだ！",
+                gachaTitle: "ごほうびガチャ＆ずかん",
+                itemsUnit: "しゅるい",
+                gachaDesc: "コイン 10まいで 1回 まわせるよ！",
+                gachaSubdesc: "ごうかく 1つで コイン 10まい ゲット！",
+                gachaBtn: "ガチャをまわす",
+                tabFront: "おもて（前・後ろ）",
+                tabBack: "うら（二重・三重）",
+                rankTableBtn: "きゅうの はんてい表",
+                cardGuide: "💡 できた わざを タップすると ごうかくスタンプが おせるよ！",
+                dirFront: "前",
+                dirBack: "後ろ",
+                countUnit: "回",
+                passedLabel: "ごうかく",
+                tapToPass: "タップ",
+                modalProfileTitle: "じぶんの ことを おしえてね！",
+                selectGrade: "学年（えらぶと かん字が かわるよ！）",
+                selectClass: "組",
+                selectNumber: "番号",
+                inputName: "名前",
+                selectCharType: "どちらの アイテムを あつめる？",
+                coolTitle: "クールなアイテム集め",
+                coolTheme: "スタイリッシュ",
+                cuteTitle: "キュートなアイテム集め",
+                cuteTheme: "ポップ",
+                saveBtn: "けってい！",
+                modalRankTitle: "きゅうの はんてい表",
+                modalRankDesc: "ごうかくした 数で きゅうが きまるよ！とくきゅうを めざそう！",
+                closeBtn: "とじる",
+                exportBtnLabel: "きろく出力",
+                modalExportTitle: "たっせいじょうきょうの きろく・ほぞん",
+                modalExportDesc: "がんばった きろくを Googleスプレッドシートに ほぞんしたり、ファイルとして ダウンロードしたり できるよ！",
+                downloadCsvBtn: "スプレッドシート用ファイルを ダウンロード (.csv)",
+                sheetGuide: "💡 Googleスプレッドシートを ひらいて「貼り付け（Ctrl + V）」すると、きれいな 表に なるよ！",
+                copySheetBtn: "きろくを コピーする",
+                openGsheetBtn: "スプレッドシートを ひらく"
+            },
+            3: {
+                appTitle: "にしはら なわとびカード",
+                appSubtitle: "めざせ！なわとびマスター",
+                editBtn: "へんこう",
+                gradeUnit: "年",
+                classUnit: "組",
+                numberUnit: "番",
+                currentRank: "げんざいの 級",
+                passedCount: "合格の 数",
+                specialRank: "特級",
+                rankSuffix: "級",
+                maxRankHint: "最高ランク たっせい！おめでとう！",
+                nextRankHint: (n) => `次の 級 まで あと ${n}こ`,
+                rankMsgStart: "まずは 1つ 合格 しよう！",
+                rankMsgMid: "そのちょうし！どんどん チャレンジ！",
+                rankMsgTop: "すごい！にしはら なわとびマスターだ！",
+                gachaTitle: "ごほうびガチャ＆ずかん",
+                itemsUnit: "しゅるい",
+                gachaDesc: "コイン 10まいで 1回 まわせるよ！",
+                gachaSubdesc: "合格 1つで コイン 10まい ゲット！",
+                gachaBtn: "ガチャをまわす",
+                tabFront: "表（前・後ろ）",
+                tabBack: "うら（二重・三重）",
+                rankTableBtn: "級の はんてい表",
+                cardGuide: "💡 できた 技を タップすると 合格スタンプが おせるよ！",
+                dirFront: "前",
+                dirBack: "後ろ",
+                countUnit: "回",
+                passedLabel: "合格",
+                tapToPass: "タップ",
+                modalProfileTitle: "自分の ことを おしえてね！",
+                selectGrade: "学年（えらぶと 漢字が かわるよ！）",
+                selectClass: "組",
+                selectNumber: "番号",
+                inputName: "名前",
+                selectCharType: "どちらの アイテムを 集める？",
+                coolTitle: "クールなアイテム集め",
+                coolTheme: "スタイリッシュ",
+                cuteTitle: "キュートなアイテム集め",
+                cuteTheme: "ポップ",
+                saveBtn: "決定！",
+                modalRankTitle: "級の はんてい表",
+                modalRankDesc: "合格した 数で 級が 決まるよ！特級を めざそう！",
+                closeBtn: "とじる",
+                exportBtnLabel: "記録出力",
+                modalExportTitle: "達成じょうきょうの 記録・ほぞん",
+                modalExportDesc: "がんばった 記録を Googleスプレッドシートに ほぞんしたり、ファイルとして ダウンロードしたり できるよ！",
+                downloadCsvBtn: "スプレッドシート用ファイルを ダウンロード (.csv)",
+                sheetGuide: "💡 Googleスプレッドシートを ひらいて「貼り付け（Ctrl + V）」すると、きれいな 表に なるよ！",
+                copySheetBtn: "記録を コピーする",
+                openGsheetBtn: "スプレッドシートを ひらく"
+            },
+            4: {
+                appTitle: "にしはら なわとびカード",
+                appSubtitle: "めざせ！なわとびマスター",
+                editBtn: "変更",
+                gradeUnit: "年",
+                classUnit: "組",
+                numberUnit: "番",
+                currentRank: "現在の 級",
+                passedCount: "合格の 数",
+                specialRank: "特級",
+                rankSuffix: "級",
+                maxRankHint: "最高ランク 達成！おめでとう！",
+                nextRankHint: (n) => `次の 級 まで あと ${n}個`,
+                rankMsgStart: "まずは 1つ 合格 しよう！",
+                rankMsgMid: "その調子！どんどん チャレンジ！",
+                rankMsgTop: "すごい！にしはら なわとびマスターだ！",
+                gachaTitle: "ごほうびガチャ＆図かん",
+                itemsUnit: "種類",
+                gachaDesc: "コイン 10枚で 1回 まわせるよ！",
+                gachaSubdesc: "合格 1つで コイン 10枚 ゲット！",
+                gachaBtn: "ガチャをまわす",
+                tabFront: "表（前・後ろ）",
+                tabBack: "裏（二重・三重）",
+                rankTableBtn: "級の 判定表",
+                cardGuide: "💡 できた 技を タップすると 合格スタンプが 押せるよ！",
+                dirFront: "前",
+                dirBack: "後ろ",
+                countUnit: "回",
+                passedLabel: "合格",
+                tapToPass: "タップ",
+                modalProfileTitle: "自分の ことを 教えてね！",
+                selectGrade: "学年（選ぶと 漢字が 変わるよ！）",
+                selectClass: "組",
+                selectNumber: "番号",
+                inputName: "名前",
+                selectCharType: "どちらの アイテムを 集める？",
+                coolTitle: "クールなアイテム集め",
+                coolTheme: "スタイリッシュ",
+                cuteTitle: "キュートなアイテム集め",
+                cuteTheme: "ポップ",
+                saveBtn: "決定！",
+                modalRankTitle: "級の 判定表",
+                modalRankDesc: "合格した 数で 級が 決まるよ！特級を めざそう！",
+                closeBtn: "閉じる",
+                exportBtnLabel: "記録出力",
+                modalExportTitle: "達成じょうきょうの 記録・保存",
+                modalExportDesc: "がんばった 記録を Googleスプレッドシートに 保存したり、ファイルとして ダウンロードしたり できるよ！",
+                downloadCsvBtn: "スプレッドシート用ファイルを ダウンロード (.csv)",
+                sheetGuide: "💡 Googleスプレッドシートを 開いて「貼り付け（Ctrl + V）」すると、きれいな 表に なるよ！",
+                copySheetBtn: "記録を コピーする",
+                openGsheetBtn: "スプレッドシートを 開く"
+            },
+            5: {
+                appTitle: "にしはら 縄跳びカード",
+                appSubtitle: "目指せ！縄跳びマスター",
+                editBtn: "変更",
+                gradeUnit: "年",
+                classUnit: "組",
+                numberUnit: "番",
+                currentRank: "現在の級",
+                passedCount: "合格の数",
+                specialRank: "特級",
+                rankSuffix: "級",
+                maxRankHint: "最高ランク達成！おめでとう！",
+                nextRankHint: (n) => `次の級まで あと ${n}個`,
+                rankMsgStart: "まずは1つ合格しよう！",
+                rankMsgMid: "その調子！どんどん挑戦しよう！",
+                rankMsgTop: "見事！にしはら縄跳びマスター達成！",
+                gachaTitle: "ご褒美ガチャ＆図鑑",
+                itemsUnit: "種類",
+                gachaDesc: "コイン10枚で1回回せるよ！",
+                gachaSubdesc: "合格1つでコイン10枚獲得！",
+                gachaBtn: "ガチャを回す",
+                tabFront: "表（前跳び・後ろ跳び）",
+                tabBack: "裏（二重跳び・三重跳び）",
+                rankTableBtn: "級の判定表",
+                cardGuide: "💡 達成した技をタップすると合格スタンプが押せます！",
+                dirFront: "前",
+                dirBack: "後ろ",
+                countUnit: "回",
+                passedLabel: "合格",
+                tapToPass: "記録",
+                modalProfileTitle: "自分の情報を入力してください",
+                selectGrade: "学年（選択すると漢字表記が切り替わります）",
+                selectClass: "組",
+                selectNumber: "番号",
+                inputName: "名前",
+                selectCharType: "どちらの アイテムを 集める？",
+                coolTitle: "クールなアイテム集め",
+                coolTheme: "スタイリッシュ",
+                cuteTitle: "キュートなアイテム集め",
+                cuteTheme: "ポップ",
+                saveBtn: "決定",
+                modalRankTitle: "級の判定表",
+                modalRankDesc: "合格した技の合計数で級が決まります。特級を目指そう！",
+                closeBtn: "閉じる",
+                exportBtnLabel: "記録出力",
+                modalExportTitle: "達成状況の記録・保存",
+                modalExportDesc: "最終的な達成状況をGoogleスプレッドシートに記録したり、ファイルとしてダウンロードしたりできます。",
+                downloadCsvBtn: "スプレッドシート用ファイルをダウンロード (.csv)",
+                sheetGuide: "💡 Googleスプレッドシートを開いて「貼り付け（Ctrl + V）」すると、そのまま表として記録できます！",
+                copySheetBtn: "記録をコピーする",
+                openGsheetBtn: "スプレッドシートを開く"
+            }
+        };
+        GRADE_TEXTS[6] = GRADE_TEXTS[5];
+
+        /**
+         * ============================================================================
+         * 2. 級の判定基準（PDF資料準拠：10級〜特級・全58項目）
+         * ============================================================================
+         */
+        const RANK_CRITERIA = [
+            { rank: "special", min: 51, max: 58, color: "bg-amber-400 text-slate-950 border-amber-500" },
+            { rank: "1", min: 46, max: 50, color: "bg-slate-900 text-amber-400 border-slate-800" },
+            { rank: "2", min: 41, max: 45, color: "bg-indigo-700 text-white border-indigo-800" },
+            { rank: "3", min: 36, max: 40, color: "bg-blue-700 text-white border-blue-800" },
+            { rank: "4", min: 31, max: 35, color: "bg-sky-600 text-white border-sky-700" },
+            { rank: "5", min: 26, max: 30, color: "bg-teal-600 text-white border-teal-700" },
+            { rank: "6", min: 21, max: 25, color: "bg-emerald-600 text-white border-emerald-700" },
+            { rank: "7", min: 16, max: 20, color: "bg-lime-600 text-white border-lime-700" },
+            { rank: "8", min: 11, max: 15, color: "bg-amber-600 text-white border-amber-700" },
+            { rank: "9", min: 6, max: 10, color: "bg-orange-600 text-white border-orange-700" },
+            { rank: "10", min: 0, max: 5, color: "bg-slate-700 text-white border-slate-800" }
+        ];
+
+        /**
+         * ============================================================================
+         * 3. 全58項目のなわとびカードデータ（PDF資料完全準拠・学年別表記）
+         * ============================================================================
+         */
+        const TRICK_CATEGORIES = [
+            // --- おもて（前・後ろ回し跳び系：30項目） ---
+            {
+                id: "ryoashi",
+                side: "front",
+                accent: "blue",
+                names: {
+                    1: "りょうあしとび",
+                    2: "両足とび",
+                    3: "両足とび",
+                    4: "両足とび",
+                    5: "両足跳び",
+                    6: "両足跳び"
+                },
+                items: [
+                    { id: "ryo_f_10", dir: "front", count: 10 },
+                    { id: "ryo_f_50", dir: "front", count: 50 },
+                    { id: "ryo_f_100", dir: "front", count: 100 },
+                    { id: "ryo_f_200", dir: "front", count: 200 },
+                    { id: "ryo_b_10", dir: "back", count: 10 },
+                    { id: "ryo_b_20", dir: "back", count: 20 },
+                    { id: "ryo_b_50", dir: "back", count: 50 },
+                    { id: "ryo_b_100", dir: "back", count: 100 },
+                    { id: "ryo_b_200", dir: "back", count: 200 }
+                ]
+            },
+            {
+                id: "aya",
+                side: "front",
+                accent: "emerald",
+                names: {
+                    1: "あやとび",
+                    2: "あやとび",
+                    3: "あやとび",
+                    4: "あやとび",
+                    5: "綾跳び",
+                    6: "綾跳び"
+                },
+                items: [
+                    { id: "aya_f_10", dir: "front", count: 10 },
+                    { id: "aya_f_20", dir: "front", count: 20 },
+                    { id: "aya_f_30", dir: "front", count: 30 },
+                    { id: "aya_f_50", dir: "front", count: 50 },
+                    { id: "aya_f_100", dir: "front", count: 100 },
+                    { id: "aya_b_10", dir: "back", count: 10 },
+                    { id: "aya_b_20", dir: "back", count: 20 },
+                    { id: "aya_b_30", dir: "back", count: 30 },
+                    { id: "aya_b_40", dir: "back", count: 40 },
+                    { id: "aya_b_50", dir: "back", count: 50 }
+                ]
+            },
+            {
+                id: "kousa",
+                side: "front",
+                accent: "amber",
+                names: {
+                    1: "こうさとび",
+                    2: "こうさとび",
+                    3: "こうさとび",
+                    4: "交差とび",
+                    5: "交差跳び",
+                    6: "交差跳び"
+                },
+                items: [
+                    { id: "kou_f_5", dir: "front", count: 5 },
+                    { id: "kou_f_10", dir: "front", count: 10 },
+                    { id: "kou_f_20", dir: "front", count: 20 },
+                    { id: "kou_f_50", dir: "front", count: 50 },
+                    { id: "kou_b_5", dir: "back", count: 5 },
+                    { id: "kou_b_10", dir: "back", count: 10 },
+                    { id: "kou_b_20", dir: "back", count: 20 },
+                    { id: "kou_b_40", dir: "back", count: 40 }
+                ]
+            },
+            {
+                id: "sokushin",
+                side: "front",
+                accent: "rose",
+                names: {
+                    1: "そくしんあやとび",
+                    2: "そくしんあやとび",
+                    3: "そくしんあやとび",
+                    4: "側振あやとび",
+                    5: "側振綾跳び",
+                    6: "側振綾跳び"
+                },
+                items: [
+                    { id: "sok_5", dir: "none", count: 5 },
+                    { id: "sok_10", dir: "none", count: 10 },
+                    { id: "sok_50", dir: "none", count: 50 }
+                ]
+            },
+
+            // --- うら（二重・三重跳び系：28項目） ---
+            {
+                id: "nijuu_rest",
+                side: "back",
+                accent: "indigo",
+                names: {
+                    1: "にじゅうとび（おやすみにじゅうとびでもOK）",
+                    2: "二重とび（おやすみ二重とびでもOK）",
+                    3: "二重とび（お休み二重とびでもOK）",
+                    4: "二重とび（お休み二重とびでもOK）",
+                    5: "二重跳び（お休み二重跳びでも可）",
+                    6: "二重跳び（お休み二重跳びでも可）"
+                },
+                items: [
+                    { id: "nij_r_f_2", dir: "front", count: 2 },
+                    { id: "nij_r_f_5", dir: "front", count: 5 },
+                    { id: "nij_r_f_10", dir: "front", count: 10 },
+                    { id: "nij_r_b_2", dir: "back", count: 2 },
+                    { id: "nij_r_b_5", dir: "back", count: 5 },
+                    { id: "nij_r_b_10", dir: "back", count: 10 }
+                ]
+            },
+            {
+                id: "nijuu",
+                side: "back",
+                accent: "purple",
+                names: {
+                    1: "にじゅうとび",
+                    2: "二重とび",
+                    3: "二重とび",
+                    4: "二重とび",
+                    5: "二重跳び",
+                    6: "二重跳び"
+                },
+                items: [
+                    { id: "nij_f_10", dir: "front", count: 10 },
+                    { id: "nij_f_20", dir: "front", count: 20 },
+                    { id: "nij_f_50", dir: "front", count: 50 },
+                    { id: "nij_f_100", dir: "front", count: 100 },
+                    { id: "nij_b_10", dir: "back", count: 10 },
+                    { id: "nij_b_20", dir: "back", count: 20 },
+                    { id: "nij_b_40", dir: "back", count: 40 }
+                ]
+            },
+            {
+                id: "aya_nijuu",
+                side: "back",
+                accent: "pink",
+                names: {
+                    1: "あやにじゅうとび",
+                    2: "あや二重とび",
+                    3: "あや二重とび",
+                    4: "あや二重とび",
+                    5: "綾二重跳び",
+                    6: "綾二重跳び"
+                },
+                items: [
+                    { id: "aya_n_f_2", dir: "front", count: 2 },
+                    { id: "aya_n_f_10", dir: "front", count: 10 },
+                    { id: "aya_n_f_20", dir: "front", count: 20 },
+                    { id: "aya_n_b_2", dir: "back", count: 2 },
+                    { id: "aya_n_b_5", dir: "back", count: 5 },
+                    { id: "aya_n_b_10", dir: "back", count: 10 }
+                ]
+            },
+            {
+                id: "kousa_nijuu",
+                side: "back",
+                accent: "orange",
+                names: {
+                    1: "こうさにじゅうとび",
+                    2: "こうさ二重とび",
+                    3: "こうさ二重とび",
+                    4: "交差二重とび",
+                    5: "交差二重跳び",
+                    6: "交差二重跳び"
+                },
+                items: [
+                    { id: "kou_n_f_2", dir: "front", count: 2 },
+                    { id: "kou_n_f_5", dir: "front", count: 5 },
+                    { id: "kou_n_f_10", dir: "front", count: 10 },
+                    { id: "kou_n_b_1", dir: "back", count: 1 },
+                    { id: "kou_n_b_2", dir: "back", count: 2 },
+                    { id: "kou_n_b_5", dir: "back", count: 5 }
+                ]
+            },
+            {
+                id: "sanjuu",
+                side: "back",
+                accent: "teal",
+                names: {
+                    1: "さんじゅうとび",
+                    2: "三重とび",
+                    3: "三重とび",
+                    4: "三重とび",
+                    5: "三重跳び",
+                    6: "三重跳び"
+                },
+                items: [
+                    { id: "san_f_1", dir: "front", count: 1 },
+                    { id: "san_f_2", dir: "front", count: 2 },
+                    { id: "san_f_5", dir: "front", count: 5 }
+                ]
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * 4. ガチャコレクションアイテム（かっこいい20種 / かわいい20種：レア度1〜5 × 各4個）
+         * ============================================================================
+         */
+        const GACHA_CATALOG = {
+            cool: [
+                // レア度1（4種）
+                { id: "c1", icon: "⚡", rarity: 1, names: { 1: "サンダーボルト", 3: "サンダーボルト", 5: "稲妻の結晶" } },
+                { id: "c2", icon: "👟", rarity: 1, names: { 1: "ソニックシューズ", 3: "ソニックシューズ", 5: "音速シューズ" } },
+                { id: "c3", icon: "🎧", rarity: 1, names: { 1: "サイバーヘッドホン", 3: "サイバーヘッドホン", 5: "重低音ヘッドホン" } },
+                { id: "c4", icon: "🕶️", rarity: 1, names: { 1: "クールサングラス", 3: "クールサングラス", 5: "疾風ゴーグル" } },
+                // レア度2（4種）
+                { id: "c5", icon: "🏅", rarity: 2, names: { 1: "ブロンズメダル", 3: "ブロンズメダル", 5: "挑戦者の勲章" } },
+                { id: "c6", icon: "🧭", rarity: 2, names: { 1: "スターコンパス", 3: "スターコンパス", 5: "冒険者の羅針盤" } },
+                { id: "c7", icon: "🛹", rarity: 2, names: { 1: "ターボボード", 3: "ターボボード", 5: "疾走スケートボード" } },
+                { id: "c8", icon: "🎸", rarity: 2, names: { 1: "エレキギター", 3: "エレキギター", 5: "爆音エレキギター" } },
+                // レア度3（4種）
+                { id: "c9", icon: "🛡️", rarity: 3, names: { 1: "イージスのたて", 3: "イージスの盾", 5: "守護の聖盾" } },
+                { id: "c10", icon: "⚔️", rarity: 3, names: { 1: "エクスカリバー", 3: "エクスカリバー", 5: "聖剣エクスカリバー" } },
+                { id: "c11", icon: "🚀", rarity: 3, names: { 1: "スターシップ", 3: "スターシップ", 5: "星間ロケット" } },
+                { id: "c12", icon: "🤖", rarity: 3, names: { 1: "メカガーディアン", 3: "メカガーディアン", 5: "鋼鉄の守護機" } },
+                // レア度4（4種）
+                { id: "c13", icon: "🐺", rarity: 4, names: { 1: "シャドウウルフ", 3: "シャドウウルフ", 5: "蒼銀の疾風狼" } },
+                { id: "c14", icon: "🦅", rarity: 4, names: { 1: "スカイファルコン", 3: "スカイファルコン", 5: "天空の覇王鷹" } },
+                { id: "c15", icon: "🦈", rarity: 4, names: { 1: "サイバーシャーク", 3: "サイバーシャーク", 5: "深海の覇王鮫" } },
+                { id: "c16", icon: "🦁", rarity: 4, names: { 1: "ブレイブライオン", 3: "ブレイブライオン", 5: "黄金の百獣王" } },
+                // レア度5（4種）
+                { id: "c17", icon: "🐉", rarity: 5, names: { 1: "エンペラードラゴン", 3: "エンペラードラゴン", 5: "雷神の黄金竜" } },
+                { id: "c18", icon: "🏆", rarity: 5, names: { 1: "チャンピオンカップ", 3: "チャンピオンカップ", 5: "覇者の優勝杯" } },
+                { id: "c19", icon: "💎", rarity: 5, names: { 1: "コバルトダイヤ", 3: "コバルトダイヤ", 5: "蒼穹のダイヤモンド" } },
+                { id: "c20", icon: "👑", rarity: 5, names: { 1: "キングクラウン", 3: "キングクラウン", 5: "王者の宝冠" } }
+            ],
+            cute: [
+                // レア度1（4種）
+                { id: "k1", icon: "🎀", rarity: 1, names: { 1: "パステルリボン", 3: "パステルリボン", 5: "夢色リボン" } },
+                { id: "k2", icon: "🍓", rarity: 1, names: { 1: "スイートいちご", 3: "スイートいちご", 5: "特選あまおう" } },
+                { id: "k3", icon: "🍭", rarity: 1, names: { 1: "ぐるぐるキャンディ", 3: "ぐるぐるキャンディ", 5: "虹色キャンディ" } },
+                { id: "k4", icon: "🌷", rarity: 1, names: { 1: "きらきらチューリップ", 3: "きらきらチューリップ", 5: "春風のチューリップ" } },
+                // レア度2（4種）
+                { id: "k5", icon: "🎈", rarity: 2, names: { 1: "ハートのふうせん", 3: "ハートの風船", 5: "恋する風船" } },
+                { id: "k6", icon: "🍀", rarity: 2, names: { 1: "よつばのクローバー", 3: "四つ葉のクローバー", 5: "幸運の四つ葉" } },
+                { id: "k7", icon: "🧁", rarity: 2, names: { 1: "ベリーカップケーキ", 3: "ベリーカップケーキ", 5: "天使のカップケーキ" } },
+                { id: "k8", icon: "🍨", rarity: 2, names: { 1: "フルーツパフェ", 3: "フルーツパフェ", 5: "夢見るパフェ" } },
+                // レア度3（4種）
+                { id: "k9", icon: "🐰", rarity: 3, names: { 1: "ふわふわうさぎ", 3: "ふわふわうさぎ", 5: "雪うさぎのぬいぐるみ" } },
+                { id: "k10", icon: "🐱", rarity: 3, names: { 1: "おしゃれキャット", 3: "おしゃれキャット", 5: "星屑の子猫" } },
+                { id: "k11", icon: "🧸", rarity: 3, names: { 1: "ハニーテディベア", 3: "ハニーテディベア", 5: "王室のテディベア" } },
+                { id: "k12", icon: "🪄", rarity: 3, names: { 1: "まほうのステッキ", 3: "まほうのステッキ", 5: "星光のステッキ" } },
+                // レア度4（4種）
+                { id: "k13", icon: "🦢", rarity: 4, names: { 1: "クリスタルスワン", 3: "クリスタルスワン", 5: "湖面の白鳥姫" } },
+                { id: "k14", icon: "🐬", rarity: 4, names: { 1: "パールイルカ", 3: "パールイルカ", 5: "真珠海のイルカ" } },
+                { id: "k15", icon: "🦋", rarity: 4, names: { 1: "オーロラバタフライ", 3: "オーロラバタフライ", 5: "極光の舞姫蝶" } },
+                { id: "k16", icon: "🎠", rarity: 4, names: { 1: "ゆめのメリーゴーランド", 3: "夢のメリーゴーランド", 5: "星降る回転木馬" } },
+                // レア度5（4種）
+                { id: "k17", icon: "🦄", rarity: 5, names: { 1: "ドリームユニコーン", 3: "ドリームユニコーン", 5: "虹翼のユニコーン" } },
+                { id: "k18", icon: "🏰", rarity: 5, names: { 1: "おとぎのおしろ", 3: "おとぎのお城", 5: "天空の夢お城" } },
+                { id: "k19", icon: "💎", rarity: 5, names: { 1: "ローズダイヤ", 3: "ローズダイヤ", 5: "桜色のダイヤモンド" } },
+                { id: "k20", icon: "👸", rarity: 5, names: { 1: "プリンセスティアラ", 3: "プリンセスティアラ", 5: "星屑の姫ティアラ" } }
+            ]
+        };
+
+        // レア度ごとの出現重み（レア度が高いほど出現率が低い）
+        const RARITY_WEIGHTS = {
+            1: 42, // ★1: 出やすい
+            2: 28, // ★2: やや出やすい
+            3: 17, // ★3: ふつう
+            4: 9,  // ★4: レア
+            5: 4   // ★5: 超激レア
+        };
+
+        /**
+         * ============================================================================
+         * 5. アプリの状態管理（クラウドDBへ自動保存・永続化）
+         * ============================================================================
+         */
+        let appState = {
+            profile: {
+                grade: 1,
+                classNum: 1,
+                number: 1,
+                name: "",
+                charType: "cool" // "cool" (かっこいいアイテム集め) or "cute" (かわいいアイテム集め)
+            },
+            profileConfigured: false, // 一度でも保存したらtrueになり、次回以降の入力強制をスキップ
+            completedTricks: [],
+            coins: 0,
+            gachaPullsCool: 0, // かっこいいコースの累計ガチャ回数
+            gachaPullsCute: 0, // かわいいコースの累計ガチャ回数
+            unlockedItemsCool: [],
+            unlockedItemsCute: [],
+            itemCountsCool: {}, // クールコースのアイテム別所持個数
+            itemCountsCute: {}, // キュートコースのアイテム別所持個数
+            currentTab: "front",
+            soundEnabled: true
+        };
+
+        let tempSelectedCharType = "cool";
+
+        window.onStorageReady = function(loadedData) {
+            if (loadedData) {
+                appState = {
+                    ...appState,
+                    ...loadedData,
+                    profile: { ...appState.profile, ...(loadedData.profile || {}) },
+                    itemCountsCool: loadedData.itemCountsCool || {},
+                    itemCountsCute: loadedData.itemCountsCute || {}
+                };
+                // 既存データでunlockedItemsにあるがitemCountsに未登録のものを1個として補完
+                (appState.unlockedItemsCool || []).forEach(id => {
+                    if (!appState.itemCountsCool[id]) appState.itemCountsCool[id] = 1;
+                });
+                (appState.unlockedItemsCute || []).forEach(id => {
+                    if (!appState.itemCountsCute[id]) appState.itemCountsCute[id] = 1;
+                });
+            }
+            tempSelectedCharType = appState.profile.charType || "cool";
+            document.getElementById("sound-toggle").textContent = appState.soundEnabled ? "🔊" : "🔇";
+            renderAll();
+
+            // 初回未設定のときだけプロフィール入力モーダルを表示（2回目以降は自動スキップ）
+            const hasSavedProfile = appState.profileConfigured || Boolean(appState.profile.name && appState.profile.name.trim().length > 0);
+            if (!hasSavedProfile) {
+                openProfileModal();
+            }
+        };
+
+        function persistState() {
+            if (window.cloudStorage && window.cloudStorage.isReady) {
+                window.cloudStorage.saveUserData(appState);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 7. 効果音システム（Tone.js）
+         * ============================================================================
+         */
+        let synth = null;
+        function initAudio() {
+            if (!synth && typeof Tone !== "undefined") {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -10;
+            }
+        }
+
+        function playSound(type) {
+            if (!appState.soundEnabled) return;
+            try {
+                initAudio();
+                if (!synth) return;
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const now = Tone.now();
+                if (type === "stamp") {
+                    synth.triggerAttackRelease(["E5", "G#5", "B5"], "16n", now);
+                } else if (type === "cancel") {
+                    synth.triggerAttackRelease(["B4", "G#4"], "16n", now);
+                } else if (type === "levelup") {
+                    synth.triggerAttackRelease("E5", "16n", now);
+                    synth.triggerAttackRelease("G#5", "16n", now + 0.09);
+                    synth.triggerAttackRelease("B5", "16n", now + 0.18);
+                    synth.triggerAttackRelease("E6", "4n", now + 0.27);
+                } else if (type === "gacha") {
+                    synth.triggerAttackRelease(["D5", "F#5", "A5", "D6"], "8n", now);
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            appState.soundEnabled = !appState.soundEnabled;
+            document.getElementById("sound-toggle").textContent = appState.soundEnabled ? "🔊" : "🔇";
+            persistState();
+        }
+
+        /**
+         * ============================================================================
+         * 8. 学年別テキスト取得ヘルパー
+         * ============================================================================
+         */
+        function getGradeTextObj(gradeOverride) {
+            const g = gradeOverride || appState.profile.grade || 1;
+            return GRADE_TEXTS[g] || GRADE_TEXTS[1];
+        }
+
+        function getLocalizedItem(objMap, gradeOverride) {
+            const g = gradeOverride || appState.profile.grade || 1;
+            if (g >= 5) return objMap[5] || objMap[3] || objMap[1];
+            if (g >= 3) return objMap[3] || objMap[1];
+            return objMap[1];
+        }
+
+        /**
+         * ============================================================================
+         * 9. テーマ適用（スタイリッシュ vs ポップ）＆ UI全体の再描画処理
+         * ============================================================================
+         */
+        function applyVisualTheme(charType) {
+            const isCute = charType === "cute";
+            document.body.classList.toggle("theme-cute", isCute);
+            document.body.classList.toggle("theme-cool", !isCute);
+
+            const header = document.getElementById("app-header");
+            const logoBox = document.getElementById("header-logo-box");
+            const profilePill = document.getElementById("profile-pill");
+            const btnOpenProfile = document.getElementById("btn-open-profile");
+            const guideBanner = document.getElementById("guide-banner");
+            const btnRankWrap = document.getElementById("btn-rank-table-wrap");
+            const gachaBoxPanel = document.getElementById("gacha-box-panel");
+            const btnGacha = document.getElementById("btn-gacha");
+
+            if (isCute) {
+                // 💖 かわいい（ポップ・白ベース）
+                header.className = "bg-white/95 backdrop-blur-md sticky top-0 z-30 border-b-2 border-pink-200 shadow-sm transition-colors";
+                logoBox.className = "w-11 h-11 rounded-2xl bg-pink-500 text-white flex items-center justify-center shadow-sm shrink-0";
+                profilePill.className = "flex items-center gap-2.5 bg-pink-50 px-3.5 py-2 rounded-2xl border-2 border-pink-200";
+                btnOpenProfile.className = "btn-ud bg-pink-600 hover:bg-pink-500 text-white font-bold text-xs px-3 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer shadow-sm";
+                guideBanner.className = "bg-pink-50 border-2 border-pink-200 rounded-2xl px-4 py-3 mb-4 flex items-center justify-between text-xs sm:text-sm font-bold text-slate-900";
+                btnRankWrap.className = "btn-ud bg-yellow-50 hover:bg-yellow-100 text-slate-900 border-2 border-yellow-300 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-2xl flex items-center justify-center gap-1.5 cursor-pointer";
+                gachaBoxPanel.className = "bg-pink-50/70 p-4 rounded-2xl border-2 border-pink-200 flex items-center justify-between gap-3 mb-4";
+                btnGacha.className = "btn-ud bg-pink-500 hover:bg-pink-400 text-white border-2 border-pink-600 font-bold px-4 py-2.5 rounded-2xl text-xs sm:text-sm shrink-0 flex flex-col items-center cursor-pointer shadow-sm disabled:opacity-40 disabled:cursor-not-allowed";
+            } else {
+                // ⚡ かっこいい（スタイリッシュ・白ベース）
+                header.className = "bg-white/95 backdrop-blur-md sticky top-0 z-30 border-b-2 border-slate-200 shadow-sm transition-colors";
+                logoBox.className = "w-11 h-11 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center shadow-sm shrink-0";
+                profilePill.className = "flex items-center gap-2.5 bg-slate-100 px-3.5 py-2 rounded-2xl border-2 border-slate-300";
+                btnOpenProfile.className = "btn-ud bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-3 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer shadow-sm";
+                guideBanner.className = "bg-blue-50 border-2 border-blue-200 rounded-2xl px-4 py-3 mb-4 flex items-center justify-between text-xs sm:text-sm font-bold text-slate-900";
+                btnRankWrap.className = "btn-ud bg-amber-50 hover:bg-amber-100 text-slate-900 border-2 border-amber-300 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-2xl flex items-center justify-center gap-1.5 cursor-pointer";
+                gachaBoxPanel.className = "bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 flex items-center justify-between gap-3 mb-4";
+                btnGacha.className = "btn-ud bg-amber-400 hover:bg-amber-300 text-slate-950 border-2 border-amber-500 font-bold px-4 py-2.5 rounded-2xl text-xs sm:text-sm shrink-0 flex flex-col items-center cursor-pointer shadow-sm disabled:opacity-40 disabled:cursor-not-allowed";
+            }
+        }
+
+        function renderAll() {
+            const t = getGradeTextObj();
+            const g = appState.profile.grade;
+            const charType = appState.profile.charType || "cool";
+
+            applyVisualTheme(charType);
+
+            // ヘッダー＆各ラベルの更新
+            document.getElementById("app-title").textContent = t.appTitle;
+            document.getElementById("app-subtitle").textContent = t.appSubtitle;
+            document.getElementById("btn-edit-profile").textContent = t.editBtn;
+            document.getElementById("label-current-rank").textContent = t.currentRank;
+            document.getElementById("label-passed-count").textContent = t.passedCount;
+            document.getElementById("label-gacha-title").textContent = t.gachaTitle;
+            document.getElementById("label-items").textContent = t.itemsUnit;
+            document.getElementById("gacha-desc").textContent = t.gachaDesc;
+            document.getElementById("gacha-subdesc").textContent = t.gachaSubdesc;
+            document.getElementById("btn-gacha-text").textContent = t.gachaBtn;
+            document.getElementById("tab-front-text").textContent = t.tabFront;
+            document.getElementById("tab-back-text").textContent = t.tabBack;
+            document.getElementById("btn-rank-table").textContent = t.rankTableBtn;
+            document.getElementById("card-guide-text").textContent = t.cardGuide;
+            document.getElementById("btn-export-label").textContent = t.exportBtnLabel;
+
+            // プロフィール表示
+            document.getElementById("disp-grade").textContent = `${appState.profile.grade}${t.gradeUnit}`;
+            document.getElementById("disp-class").textContent = `${appState.profile.classNum}${t.classUnit}`;
+            document.getElementById("disp-number").textContent = `${appState.profile.number}${t.numberUnit}`;
+            document.getElementById("disp-name").textContent = appState.profile.name || (g >= 5 ? "名前未設定" : "なまえ");
+
+            // コイン数＆ガチャボタン
+            document.getElementById("coin-count").textContent = appState.coins;
+            document.getElementById("btn-gacha").disabled = appState.coins < 10;
+
+            // 合格数と各パネル描画
+            const passedTotal = appState.completedTricks.length;
+            document.getElementById("passed-count").textContent = passedTotal;
+
+            renderRankStatus(passedTotal, t, charType);
+            renderCollection(t, charType);
+            renderTricksCard(t, g, charType);
+        }
+
+        function renderRankStatus(passedTotal, t, charType) {
+            const currentRankObj = RANK_CRITERIA.find(r => passedTotal >= r.min && passedTotal <= r.max) || RANK_CRITERIA[RANK_CRITERIA.length - 1];
+            const rankLabel = currentRankObj.rank === "special" ? t.specialRank : `${currentRankObj.rank}${t.rankSuffix}`;
+
+            const badge = document.getElementById("rank-badge");
+            badge.className = `w-20 h-20 rounded-2xl ${currentRankObj.color} flex flex-col items-center justify-center shadow-sm shrink-0 border-2 transition-all`;
+            document.getElementById("rank-text").textContent = rankLabel;
+
+            const progressBar = document.getElementById("rank-progress-bar");
+            progressBar.className = charType === "cute"
+                ? "bg-pink-500 h-full rounded-full transition-all duration-500"
+                : "bg-blue-600 h-full rounded-full transition-all duration-500";
+
+            const hintEl = document.getElementById("next-rank-hint");
+            const msgEl = document.getElementById("rank-message");
+
+            if (currentRankObj.rank === "special") {
+                progressBar.style.width = "100%";
+                hintEl.textContent = t.maxRankHint;
+                msgEl.textContent = t.rankMsgTop;
+            } else {
+                const nextMin = currentRankObj.max + 1;
+                const remaining = nextMin - passedTotal;
+                const span = nextMin - currentRankObj.min;
+                const pct = Math.min(100, Math.round(((passedTotal - currentRankObj.min) / span) * 100));
+                progressBar.style.width = `${pct}%`;
+                hintEl.textContent = t.nextRankHint(remaining);
+                msgEl.textContent = passedTotal === 0 ? t.rankMsgStart : t.rankMsgMid;
+            }
+        }
+
+        function renderCollection(t, charType) {
+            const isCute = charType === "cute";
+            const itemsList = isCute ? GACHA_CATALOG.cute : GACHA_CATALOG.cool;
+            const unlockedList = isCute ? appState.unlockedItemsCute : appState.unlockedItemsCool;
+            const countsMap = isCute ? (appState.itemCountsCute || {}) : (appState.itemCountsCool || {});
+
+            const themeBadge = document.getElementById("theme-type-badge");
+            if (isCute) {
+                themeBadge.textContent = `💖 ${t.cuteTheme}`;
+                themeBadge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-pink-50 text-pink-900 border border-pink-200";
+            } else {
+                themeBadge.textContent = `⚡ ${t.coolTheme}`;
+                themeBadge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-900 border border-blue-200";
+            }
+
+            const grid = document.getElementById("collection-grid");
+            document.getElementById("collection-count").textContent = unlockedList.length;
+            const borderHighlight = isCute ? "border-pink-300 bg-pink-50/40" : "border-slate-300 bg-white";
+            const countBadgeClass = isCute
+                ? "bg-pink-100 text-pink-900 border border-pink-200"
+                : "bg-slate-100 text-slate-800 border border-slate-300";
+
+            grid.innerHTML = itemsList.map(item => {
+                const isUnlocked = unlockedList.includes(item.id);
+                const itemName = getLocalizedItem(item.names);
+                const stars = "★".repeat(item.rarity);
+                const count = countsMap[item.id] || (isUnlocked ? 1 : 0);
+                if (isUnlocked) {
+                    return `
+                        <div class="${borderHighlight} border-2 rounded-2xl p-2 flex flex-col items-center justify-center text-center shadow-xs transition" title="${itemName}（レア度${item.rarity}・${count}こ）">
+                            <span class="text-[9px] font-bold text-amber-600 leading-none mb-1">${stars}</span>
+                            <span class="text-2xl sm:text-3xl leading-none">${item.icon}</span>
+                            <span class="font-num text-[10px] font-extrabold px-1.5 py-0.2 rounded-full mt-1 leading-tight ${countBadgeClass}">×${count}</span>
+                            <span class="text-[10px] sm:text-[11px] font-bold text-slate-900 truncate w-full mt-0.5">${itemName}</span>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="bg-slate-100 border-2 border-dashed border-slate-300 rounded-2xl p-2 flex flex-col items-center justify-center text-center">
+                            <span class="text-[9px] font-bold text-slate-400 leading-none mb-1">${stars}</span>
+                            <span class="text-lg sm:text-xl font-bold text-slate-400">？</span>
+                            <span class="text-[10px] font-bold text-slate-500 mt-1">みかくとく</span>
+                        </div>
+                    `;
+                }
+            }).join("");
+        }
+
+        function renderTricksCard(t, grade, charType) {
+            const container = document.getElementById("tricks-container");
+            const currentCategories = TRICK_CATEGORIES.filter(cat => cat.side === appState.currentTab);
+
+            const tabItemIds = currentCategories.flatMap(c => c.items.map(i => i.id));
+            const tabCompleted = tabItemIds.filter(id => appState.completedTricks.includes(id)).length;
+            document.getElementById("tab-progress-text").textContent = `${tabCompleted} / ${tabItemIds.length}`;
+
+            const btnFront = document.getElementById("tab-front");
+            const btnBack = document.getElementById("tab-back");
+            const activeTabClass = charType === "cute"
+                ? "btn-ud flex-1 sm:flex-none px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-pink-600 text-white cursor-pointer shadow-sm"
+                : "btn-ud flex-1 sm:flex-none px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-900 text-white cursor-pointer shadow-sm";
+            const inactiveTabClass = "btn-ud flex-1 sm:flex-none px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-slate-700 hover:bg-white cursor-pointer";
+
+            if (appState.currentTab === "front") {
+                btnFront.className = activeTabClass;
+                btnBack.className = inactiveTabClass;
+            } else {
+                btnFront.className = inactiveTabClass;
+                btnBack.className = activeTabClass;
+            }
+
+            const dotColors = {
+                blue: "bg-blue-600",
+                emerald: "bg-emerald-600",
+                amber: "bg-amber-500",
+                rose: "bg-rose-600",
+                indigo: "bg-indigo-600",
+                purple: "bg-purple-600",
+                pink: "bg-pink-600",
+                orange: "bg-orange-600",
+                teal: "bg-teal-600"
+            };
+
+            container.innerHTML = currentCategories.map(cat => {
+                const dotClass = dotColors[cat.accent] || "bg-slate-800";
+                const catName = cat.names[grade] || cat.names[1];
+
+                const itemsHTML = cat.items.map(item => {
+                    const isDone = appState.completedTricks.includes(item.id);
+                    let dirLabel = "";
+                    let dirBadgeClass = "";
+                    if (item.dir === "front") {
+                        dirLabel = t.dirFront;
+                        dirBadgeClass = "bg-blue-50 text-blue-900 border-blue-300";
+                    } else if (item.dir === "back") {
+                        dirLabel = t.dirBack;
+                        dirBadgeClass = "bg-amber-50 text-amber-950 border-amber-300";
+                    }
+
+                    return `
+                        <button onclick="toggleTrick('${item.id}')" class="w-full p-3.5 rounded-2xl border-2 transition-all flex items-center justify-between cursor-pointer ${
+                            isDone
+                            ? "bg-emerald-50 border-emerald-500 shadow-xs"
+                            : "bg-white hover:bg-slate-50 border-slate-200"
+                        }">
+                            <div class="flex items-center gap-2.5">
+                                ${dirLabel ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-lg border ${dirBadgeClass}">${dirLabel}</span>` : ""}
+                                <span class="font-num text-lg sm:text-xl font-black text-slate-950">${item.count}<span class="font-sans text-xs sm:text-sm font-bold text-slate-700 ml-1">${t.countUnit}</span></span>
+                            </div>
+
+                            <!-- 合格スタンプ領域（UD配慮：色＋チェックマーク＋文字で明確表示） -->
+                            <div class="flex items-center">
+                                ${isDone ? `
+                                    <div class="stamp-pop flex items-center gap-1 bg-emerald-600 text-white px-3.5 py-1.5 rounded-xl font-bold text-xs sm:text-sm shadow-xs">
+                                        <span>✓</span>
+                                        <span>${t.passedLabel}</span>
+                                    </div>
+                                ` : `
+                                    <div class="px-3.5 py-1.5 rounded-xl border-2 border-slate-300 bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm">
+                                        ${t.tapToPass}
+                                    </div>
+                                `}
+                            </div>
+                        </button>
+                    `;
+                }).join("");
+
+                return `
+                    <div class="rounded-2xl border-2 border-slate-200 bg-slate-50/70 overflow-hidden">
+                        <div class="px-4 py-3 bg-white border-b-2 border-slate-200 font-bold text-sm sm:text-base text-slate-950 flex items-center gap-2.5">
+                            <span class="w-3 h-3 rounded-full ${dotClass}"></span>
+                            <span>${catName}</span>
+                        </div>
+                        <div class="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            ${itemsHTML}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        /**
+         * ============================================================================
+         * 10. ユーザーアクション（技チェック・ガチャ・プロフィール・キャラ選択）
+         * ============================================================================
+         */
+        function toggleTrick(trickId) {
+            const idx = appState.completedTricks.indexOf(trickId);
+            const prevCount = appState.completedTricks.length;
+            const prevRank = RANK_CRITERIA.find(r => prevCount >= r.min && prevCount <= r.max);
+
+            if (idx === -1) {
+                appState.completedTricks.push(trickId);
+                appState.coins += 10;
+                playSound("stamp");
+
+                const newCount = appState.completedTricks.length;
+                const newRank = RANK_CRITERIA.find(r => newCount >= r.min && newCount <= r.max);
+
+                if (newRank && prevRank && newRank.rank !== prevRank.rank) {
+                    playSound("levelup");
+                    fireConfetti();
+                    const t = getGradeTextObj();
+                    const rName = newRank.rank === "special" ? t.specialRank : `${newRank.rank}${t.rankSuffix}`;
+                    showToast("🏆", `${rName} に ランクアップ！コイン +10`);
+                } else {
+                    showToast("✓", "ごうかくおめでとう！コイン +10");
+                }
+            } else {
+                appState.completedTricks.splice(idx, 1);
+                appState.coins = Math.max(0, appState.coins - 10);
+                playSound("cancel");
+                showToast("↩", "きろくを とりけしました");
+            }
+
+            persistState();
+            renderAll();
+        }
+
+        function switchTab(tab) {
+            appState.currentTab = tab;
+            persistState();
+            renderAll();
+        }
+
+        function spinGacha() {
+            if (appState.coins < 10) return;
+
+            appState.coins -= 10;
+
+            const isCute = appState.profile.charType === "cute";
+            const itemsList = isCute ? GACHA_CATALOG.cute : GACHA_CATALOG.cool;
+            const unlockedList = isCute ? appState.unlockedItemsCute : appState.unlockedItemsCool;
+
+            // 累計ガチャ回数をカウント（全クリには最低40個の合格＝40回のガチャが必要）
+            if (isCute) {
+                appState.gachaPullsCute = (appState.gachaPullsCute || 0) + 1;
+            } else {
+                appState.gachaPullsCool = (appState.gachaPullsCool || 0) + 1;
+            }
+            const totalPulls = isCute ? appState.gachaPullsCute : appState.gachaPullsCool;
+
+            persistState();
+            renderAll();
+
+            const modal = document.getElementById("gacha-modal");
+            const animStage = document.getElementById("gacha-anim-stage");
+            const resultStage = document.getElementById("gacha-result-stage");
+            const closeBtn = document.getElementById("btn-close-gacha");
+
+            modal.classList.remove("hidden");
+            animStage.classList.remove("hidden");
+            resultStage.classList.add("hidden");
+            closeBtn.classList.add("hidden");
+
+            // 出現プールを決定：
+            // 1. 累計ガチャ回数が40回未満で、残り未獲得が1個（＝19個獲得済み）の場合は、既獲得アイテムのみを抽選（最低40個合格が必要）
+            // 2. 40回目までに未獲得アイテムが確実にすべて揃うように、残り回数 <= 未獲得数のときは未獲得のみを抽選（40個目で必ず全クリ）
+            const unowned = itemsList.filter(i => !unlockedList.includes(i.id));
+            const owned = itemsList.filter(i => unlockedList.includes(i.id));
+            const remainingPullsTo40 = 40 - totalPulls + 1;
+
+            let candidatePool = itemsList;
+            if (totalPulls < 40 && unowned.length === 1 && owned.length > 0) {
+                // 39回目までは最後の1個を出さない
+                candidatePool = owned;
+            } else if (unowned.length > 0 && remainingPullsTo40 <= unowned.length) {
+                // 40回目で必ず全クリできるように、残り回数と未獲得数が一致したら未獲得から確定排出
+                candidatePool = unowned;
+            }
+
+            // レア度に応じた重み付きランダム抽選
+            const weightedPool = candidatePool.map(item => {
+                const weight = RARITY_WEIGHTS[item.rarity] || 10;
+                return { item, weight };
+            });
+
+            const totalWeight = weightedPool.reduce((sum, entry) => sum + entry.weight, 0);
+            let rand = Math.random() * totalWeight;
+            let wonItem = weightedPool[0].item;
+            for (const entry of weightedPool) {
+                if (rand < entry.weight) {
+                    wonItem = entry.item;
+                    break;
+                }
+                rand -= entry.weight;
+            }
+
+            const isNew = !unlockedList.includes(wonItem.id);
+
+            if (isNew) {
+                unlockedList.push(wonItem.id);
+            }
+
+            // アイテムごとの獲得個数をカウントアップ
+            const countsMap = isCute ? appState.itemCountsCute : appState.itemCountsCool;
+            countsMap[wonItem.id] = (countsMap[wonItem.id] || (isNew ? 0 : 1)) + 1;
+            const currentCount = countsMap[wonItem.id];
+            persistState();
+
+            setTimeout(() => {
+                playSound("gacha");
+                if (isNew) fireConfetti();
+
+                animStage.classList.add("hidden");
+                resultStage.classList.remove("hidden");
+                closeBtn.classList.remove("hidden");
+
+                const newBadge = document.getElementById("gacha-new-badge");
+                if (isNew) {
+                    newBadge.textContent = "あたらしい アイテム！";
+                    newBadge.className = "inline-block bg-amber-400 text-slate-950 text-xs font-bold px-3 py-0.5 rounded-full mb-2";
+                } else {
+                    newBadge.textContent = `ゲットずみ アイテム（${currentCount}こめ！）`;
+                    newBadge.className = "inline-block bg-slate-200 text-slate-700 text-xs font-bold px-3 py-0.5 rounded-full mb-2";
+                }
+
+                document.getElementById("gacha-result-icon").textContent = wonItem.icon;
+                document.getElementById("gacha-result-name").textContent = getLocalizedItem(wonItem.names);
+                document.getElementById("gacha-result-rarity").textContent = `レア度：${"★".repeat(wonItem.rarity)}`;
+
+                renderAll();
+            }, 1000);
+        }
+
+        function closeGachaModal() {
+            document.getElementById("gacha-modal").classList.add("hidden");
+        }
+
+        function initProfileSelects() {
+            const classSelect = document.getElementById("input-class");
+            const numSelect = document.getElementById("input-number");
+
+            classSelect.innerHTML = "";
+            for (let c = 1; c <= 5; c++) {
+                const opt = document.createElement("option");
+                opt.value = c;
+                opt.textContent = `${c}組`;
+                classSelect.appendChild(opt);
+            }
+
+            numSelect.innerHTML = "";
+            for (let n = 1; n <= 40; n++) {
+                const opt = document.createElement("option");
+                opt.value = n;
+                opt.textContent = `${n}番`;
+                numSelect.appendChild(opt);
+            }
+        }
+
+        function selectCharTypeInModal(type) {
+            tempSelectedCharType = type;
+            const coolBtn = document.getElementById("choice-cool");
+            const cuteBtn = document.getElementById("choice-cute");
+
+            if (type === "cool") {
+                coolBtn.className = "p-4 rounded-2xl border-2 border-slate-950 bg-blue-50 text-center transition cursor-pointer flex flex-col items-center shadow-sm";
+                cuteBtn.className = "p-4 rounded-2xl border-2 border-slate-200 bg-white text-center transition cursor-pointer flex flex-col items-center opacity-75 hover:opacity-100";
+            } else {
+                cuteBtn.className = "p-4 rounded-2xl border-2 border-pink-600 bg-pink-50 text-center transition cursor-pointer flex flex-col items-center shadow-sm";
+                coolBtn.className = "p-4 rounded-2xl border-2 border-slate-200 bg-white text-center transition cursor-pointer flex flex-col items-center opacity-75 hover:opacity-100";
+            }
+        }
+
+        function openProfileModal() {
+            const modal = document.getElementById("profile-modal");
+            document.getElementById("input-grade").value = appState.profile.grade;
+            document.getElementById("input-class").value = appState.profile.classNum;
+            document.getElementById("input-number").value = appState.profile.number;
+            document.getElementById("input-name").value = appState.profile.name;
+            selectCharTypeInModal(appState.profile.charType || "cool");
+            previewGradeChange();
+            modal.classList.remove("hidden");
+        }
+
+        function previewGradeChange() {
+            const selectedGrade = parseInt(document.getElementById("input-grade").value, 10);
+            const t = getGradeTextObj(selectedGrade);
+
+            document.getElementById("modal-profile-title").innerHTML = `<span class="text-amber-500">★</span> ${t.modalProfileTitle}`;
+            document.getElementById("label-select-grade").textContent = t.selectGrade;
+            document.getElementById("label-select-class").textContent = t.selectClass;
+            document.getElementById("label-select-number").textContent = t.selectNumber;
+            document.getElementById("label-input-name").textContent = t.inputName;
+            document.getElementById("label-select-chartype").textContent = t.selectCharType;
+            document.getElementById("choice-cool-title").textContent = t.coolTitle;
+            document.getElementById("choice-cool-theme").textContent = t.coolTheme;
+            document.getElementById("choice-cute-title").textContent = t.cuteTitle;
+            document.getElementById("choice-cute-theme").textContent = t.cuteTheme;
+            document.getElementById("btn-save-profile").textContent = t.saveBtn;
+
+            const classOpts = document.getElementById("input-class").options;
+            for (let i = 0; i < classOpts.length; i++) {
+                classOpts[i].textContent = `${i + 1}${t.classUnit}`;
+            }
+            const numOpts = document.getElementById("input-number").options;
+            for (let i = 0; i < numOpts.length; i++) {
+                numOpts[i].textContent = `${i + 1}${t.numberUnit}`;
+            }
+        }
+
+        function saveProfile() {
+            appState.profile.grade = parseInt(document.getElementById("input-grade").value, 10);
+            appState.profile.classNum = parseInt(document.getElementById("input-class").value, 10);
+            appState.profile.number = parseInt(document.getElementById("input-number").value, 10);
+            appState.profile.name = document.getElementById("input-name").value.trim();
+            appState.profile.charType = tempSelectedCharType;
+            appState.profileConfigured = true; // 一度設定完了したら自動保存フラグを立てる
+
+            persistState();
+            document.getElementById("profile-modal").classList.add("hidden");
+            playSound("stamp");
+            renderAll();
+        }
+
+        function openRankTableModal() {
+            const t = getGradeTextObj();
+            const passedTotal = appState.completedTricks.length;
+
+            document.getElementById("modal-rank-title").innerHTML = `<span>🏆</span> ${t.modalRankTitle}`;
+            document.getElementById("modal-rank-desc").textContent = t.modalRankDesc;
+            document.getElementById("btn-close-rank").textContent = t.closeBtn;
+
+            const listEl = document.getElementById("rank-table-list");
+            listEl.innerHTML = RANK_CRITERIA.map(r => {
+                const isCurrent = passedTotal >= r.min && passedTotal <= r.max;
+                const rLabel = r.rank === "special" ? t.specialRank : `${r.rank}${t.rankSuffix}`;
+                return `
+                    <div class="flex items-center justify-between px-4 py-2.5 rounded-2xl border-2 ${
+                        isCurrent ? "bg-amber-50 border-amber-500 font-bold text-slate-950" : "bg-slate-50 border-slate-200 font-bold text-slate-700"
+                    }">
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-0.5 rounded-lg text-xs border ${r.color}">${rLabel}</span>
+                            ${isCurrent ? `<span class="text-xs bg-slate-900 text-white font-bold px-2.5 py-0.5 rounded-full">いまここ</span>` : ""}
+                        </div>
+                        <span class="font-num text-sm sm:text-base text-slate-900">${r.min} 〜 ${r.max}</span>
+                    </div>
+                `;
+            }).join("");
+
+            document.getElementById("rank-table-modal").classList.remove("hidden");
+        }
+
+        function closeRankTableModal() {
+            document.getElementById("rank-table-modal").classList.add("hidden");
+        }
+
+        /**
+         * ============================================================================
+         * 11. 達成状況の記録出力（Googleスプレッドシート貼り付け＆CSVダウンロード）
+         * ============================================================================
+         */
+        function getCurrentRankLabel(t) {
+            const passedTotal = appState.completedTricks.length;
+            const currentRankObj = RANK_CRITERIA.find(r => passedTotal >= r.min && passedTotal <= r.max) || RANK_CRITERIA[RANK_CRITERIA.length - 1];
+            return currentRankObj.rank === "special" ? t.specialRank : `${currentRankObj.rank}${t.rankSuffix}`;
+        }
+
+        function openExportModal() {
+            const t = getGradeTextObj();
+            const g = appState.profile.grade;
+            const passedTotal = appState.completedTricks.length;
+            const rankLabel = getCurrentRankLabel(t);
+
+            document.getElementById("modal-export-title").innerHTML = `<span>📊</span> ${t.modalExportTitle}`;
+            document.getElementById("modal-export-desc").textContent = t.modalExportDesc;
+            document.getElementById("btn-download-csv").textContent = t.downloadCsvBtn;
+            document.getElementById("exp-sheet-guide").textContent = t.sheetGuide;
+            document.getElementById("btn-copy-sheet").textContent = t.copySheetBtn;
+            document.getElementById("btn-open-gsheet").textContent = t.openGsheetBtn;
+            document.getElementById("btn-close-export").textContent = t.closeBtn;
+
+            const studentStr = `${appState.profile.grade}${t.gradeUnit} ${appState.profile.classNum}${t.classUnit} ${appState.profile.number}${t.numberUnit} ${appState.profile.name || (g >= 5 ? "名前未設定" : "なまえ")}`;
+            document.getElementById("exp-val-student").textContent = studentStr;
+            document.getElementById("exp-val-rank").textContent = rankLabel;
+            document.getElementById("exp-val-passed").textContent = `${passedTotal} / 58`;
+
+            document.getElementById("export-modal").classList.remove("hidden");
+        }
+
+        function closeExportModal() {
+            document.getElementById("export-modal").classList.add("hidden");
+        }
+
+        // スプレッドシート用の見やすい表データ（検定の記録のみ）を構築
+        function buildAchievementRows() {
+            const t = getGradeTextObj();
+            const g = appState.profile.grade;
+            const passedTotal = appState.completedTricks.length;
+            const rankLabel = getCurrentRankLabel(t);
+            const nowStr = new Date().toLocaleString("ja-JP");
+
+            const rows = [
+                ["にしはら なわとびカード 検定記録表", "", "", "", "", ""],
+                ["学年", "組", "番号", "名前", "現在の級", "合格数"],
+                [
+                    `${appState.profile.grade}年`,
+                    `${appState.profile.classNum}組`,
+                    `${appState.profile.number}番`,
+                    appState.profile.name || "未入力",
+                    rankLabel,
+                    `${passedTotal} / 58`
+                ],
+                ["記録日時", nowStr, "", "", "", ""],
+                [],
+                ["No.", "面（表/裏）", "技の種類", "向き", "目標回数", "判定"]
+            ];
+
+            let itemNo = 1;
+            TRICK_CATEGORIES.forEach(cat => {
+                const sideName = cat.side === "front" ? "表" : "裏";
+                const catName = cat.names[g] || cat.names[1];
+                cat.items.forEach(item => {
+                    const isDone = appState.completedTricks.includes(item.id);
+                    const dirStr = item.dir === "front" ? "前" : (item.dir === "back" ? "後ろ" : "-");
+                    rows.push([
+                        `${itemNo++}`,
+                        sideName,
+                        catName,
+                        dirStr,
+                        `${item.count}回`,
+                        isDone ? "合格" : "未達成"
+                    ]);
+                });
+            });
+
+            return rows;
+        }
+
+        // Googleスプレッドシートで文字化けせず開けるUTF-8(BOM付き) CSVダウンロード
+        function downloadSpreadsheetCSV() {
+            const rows = buildAchievementRows();
+            const csvContent = rows.map(row =>
+                row.map(cell => {
+                    const str = String(cell ?? "");
+                    return `"${str.replace(/"/g, '""')}"`;
+                }).join(",")
+            ).join("\r\n");
+
+            // Excel・Googleスプレッドシート互換のBOM付きUTF-8
+            const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+            const blob = new Blob([bom, csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+
+            const p = appState.profile;
+            const safeName = (p.name || "じどう").replace(/[\\/:*?"<>|]/g, "_");
+            const filename = `なわとびカード_${p.grade}年${p.classNum}組${p.number}番_${safeName}.csv`;
+
+            const link = document.createElement("a");
+            link.href = url;
+            link.setAttribute("download", filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            playSound("stamp");
+            showToast("⬇️", "スプレッドシート用ファイルを ダウンロードしました！");
+        }
+
+        // Googleスプレッドシートに直接貼り付けられるタブ区切り形式（TSV）でクリップボードへコピー
+        function copyForGoogleSheets(silent = false) {
+            const rows = buildAchievementRows();
+            const tsvContent = rows.map(row =>
+                row.map(cell => String(cell ?? "").replace(/\t|\r|\n/g, " ")).join("\t")
+            ).join("\n");
+
+            const buffer = document.getElementById("hidden-copy-buffer");
+            buffer.value = tsvContent;
+            buffer.select();
+            buffer.setSelectionRange(0, 99999);
+            try {
+                document.execCommand("copy");
+                if (!silent) {
+                    playSound("stamp");
+                    showToast("📋", "コピーしました！スプレッドシートで 貼り付け(Ctrl+V) してね！");
+                }
+            } catch (err) {
+                console.error("Copy failed:", err);
+                showToast("⚠️", "コピーに しっぱいしました");
+            }
+        }
+
+        function fireConfetti() {
+            if (typeof confetti === "function") {
+                confetti({
+                    particleCount: 55,
+                    spread: 65,
+                    origin: { y: 0.6 },
+                    colors: ['#f59e0b', '#0284c7', '#10b981', '#ec4899']
+                });
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(icon, msg) {
+            const box = document.getElementById("toast-box");
+            document.getElementById("toast-icon").textContent = icon;
+            document.getElementById("toast-msg").textContent = msg;
+            box.classList.remove("opacity-0", "translate-y-4");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add("opacity-0", "translate-y-4");
+            }, 2400);
+        }
+
+        window.onload = function () {
+            initProfileSelects();
+            renderAll();
+        };
+    </script>
+</body>
+</html>
