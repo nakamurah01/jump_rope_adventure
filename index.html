@@ -337,13 +337,18 @@
                 </div>
             </div>
 
-            <div class="mt-6 flex gap-3">
-                <button type="button" id="btn-cancel-profile" onclick="closeProfileModal()" class="btn-ud px-5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-3.5 rounded-2xl text-sm sm:text-base cursor-pointer hidden">
-                    とじる
+            <div class="mt-6 flex items-center justify-between gap-2">
+                <button type="button" id="btn-reset-data" onclick="openResetConfirmModal()" class="btn-ud px-3 py-3 text-rose-600 hover:bg-rose-50 rounded-2xl text-xs font-bold cursor-pointer hidden">
+                    さいしょからやりなおす
                 </button>
-                <button type="button" onclick="saveProfile()" id="btn-save-profile" class="btn-ud flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-2xl text-sm sm:text-base cursor-pointer shadow-md">
-                    けってい！
-                </button>
+                <div class="flex gap-2.5 flex-1 justify-end">
+                    <button type="button" id="btn-cancel-profile" onclick="closeProfileModal()" class="btn-ud px-5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-3.5 rounded-2xl text-sm sm:text-base cursor-pointer hidden">
+                        とじる
+                    </button>
+                    <button type="button" onclick="saveProfile()" id="btn-save-profile" class="btn-ud flex-1 max-w-xs bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-2xl text-sm sm:text-base cursor-pointer shadow-md">
+                        けってい！
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -399,87 +404,156 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- モーダル4：達成状況の記録・Googleスプレッドシート出力＆ダウンロード -->
+    <!-- モーダル4：達成状況の記録・スプレッドシート出力 -->
     <!-- ========================================== -->
     <div id="export-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-2 border-slate-200 text-slate-900 max-h-[92vh] overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-2 border-slate-200 text-slate-900">
             <div class="flex items-center justify-between mb-3">
-                <h2 id="modal-export-title" class="text-lg sm:text-xl font-bold text-slate-950 flex items-center gap-2">
+                <h2 id="modal-export-title" class="text-lg font-bold text-slate-950 flex items-center gap-2">
                     <span>📊</span> たっせいじょうきょうの きろく・ほぞん
                 </h2>
                 <button onclick="closeExportModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer">✕</button>
             </div>
-
             <p id="modal-export-desc" class="text-xs sm:text-sm font-bold text-slate-600 mb-4">
                 がんばった きろくを Googleスプレッドシートに ほぞんしたり、ファイルとして ダウンロードしたり できるよ！
             </p>
 
-            <!-- 現在の達成サマリープレビュー -->
-            <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 mb-4 space-y-2 text-xs sm:text-sm">
-                <div class="flex justify-between items-center border-b border-slate-200 pb-2">
-                    <span class="font-bold text-slate-600" id="exp-lbl-student">じどう：</span>
-                    <span class="font-bold text-slate-950" id="exp-val-student">1ねん 1くみ 1ばん なまえ</span>
+            <!-- 現在のサマリー表示 -->
+            <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 mb-4 space-y-2 text-xs sm:text-sm font-bold">
+                <div class="flex justify-between">
+                    <span class="text-slate-600">じどう：</span>
+                    <span id="exp-val-student" class="text-slate-950">1ねん 1くみ 1ばん</span>
                 </div>
-                <div class="flex justify-between items-center border-b border-slate-200 pb-2">
-                    <span class="font-bold text-slate-600" id="exp-lbl-rank">げんざいの きゅう：</span>
-                    <span class="font-black text-base text-blue-700" id="exp-val-rank">10きゅう</span>
+                <div class="flex justify-between">
+                    <span class="text-slate-600">げんざいの きゅう：</span>
+                    <span id="exp-val-rank" class="text-blue-800 font-black">10きゅう</span>
                 </div>
-                <div class="flex justify-between items-center">
-                    <span class="font-bold text-slate-600" id="exp-lbl-passed">ごうかくした わざ：</span>
-                    <span class="font-num font-black text-base text-emerald-700" id="exp-val-passed">0 / 58</span>
-                </div>
-            </div>
-
-            <!-- アクションボタン2種（ダウンロード＆スプレッドシート貼り付け用コピー） -->
-            <div class="space-y-3">
-                <!-- 1. CSVファイルダウンロード（Googleスプレッドシートでそのまま開ける形式） -->
-                <button onclick="downloadSpreadsheetCSV()" class="btn-ud w-full bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-700 font-bold py-3.5 px-4 rounded-2xl text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer shadow-md">
-                    <span>⬇️</span>
-                    <span id="btn-download-csv">スプレッドシート用ファイルを ダウンロード (.csv)</span>
-                </button>
-
-                <!-- 2. Googleスプレッドシートへ直接貼り付け（コピー＆新規シートを開く） -->
-                <div class="bg-blue-50/70 border-2 border-blue-200 rounded-2xl p-3.5 space-y-2.5">
-                    <p id="exp-sheet-guide" class="text-xs font-bold text-slate-700">
-                        💡 Googleスプレッドシートを ひらいて「貼り付け（Ctrl + V）」すると、きれいな 表に なるよ！
-                    </p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <button onclick="copyForGoogleSheets()" class="btn-ud bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer shadow-xs">
-                            <span>📋</span>
-                            <span id="btn-copy-sheet">きろくを コピーする</span>
-                        </button>
-                        <a href="https://sheets.new" target="_blank" rel="noopener noreferrer" onclick="copyForGoogleSheets(true)" class="btn-ud bg-white hover:bg-slate-50 text-blue-800 border-2 border-blue-300 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer text-center">
-                            <span>📗</span>
-                            <span id="btn-open-gsheet">スプレッドシートを ひらく</span>
-                        </a>
-                    </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-600">ごうかくした かず：</span>
+                    <span id="exp-val-passed" class="font-num text-emerald-700 font-black">0 / 58</span>
                 </div>
             </div>
 
-            <!-- コピー用隠しテキストエリア -->
-            <textarea id="hidden-copy-buffer" class="sr-only" aria-hidden="true"></textarea>
+            <!-- CSVファイルダウンロード -->
+            <button id="btn-download-csv" onclick="downloadSpreadsheetCSV()" class="btn-ud w-full bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-700 font-bold py-3.5 px-4 rounded-2xl text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm mb-3">
+                スプレッドシート用ファイルを ダウンロード (.csv)
+            </button>
 
-            <button onclick="closeExportModal()" id="btn-close-export" class="btn-ud w-full mt-5 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-2xl cursor-pointer">
+            <!-- Googleスプレッドシート直接貼り付けガイド＆ボタン -->
+            <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-3.5 mb-4">
+                <p id="exp-sheet-guide" class="text-xs font-bold text-slate-800 mb-2.5">
+                    💡 Googleスプレッドシートを ひらいて「貼り付け（Ctrl + V）」すると、きれいな 表に なるよ！
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button id="btn-copy-sheet" onclick="copyForGoogleSheets(false)" class="btn-ud bg-white hover:bg-blue-100 text-slate-900 border-2 border-blue-300 font-bold py-2.5 px-3 rounded-xl text-xs cursor-pointer">
+                        きろくを コピーする
+                    </button>
+                    <button id="btn-open-gsheet" onclick="openGoogleSheetWithCopy()" class="btn-ud bg-blue-600 hover:bg-blue-500 text-white border-2 border-blue-700 font-bold py-2.5 px-3 rounded-xl text-xs cursor-pointer">
+                        スプレッドシートを ひらく
+                    </button>
+                </div>
+            </div>
+
+            <button id="btn-close-export" onclick="closeExportModal()" class="btn-ud w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-2xl cursor-pointer">
                 とじる
             </button>
         </div>
     </div>
 
     <!-- ========================================== -->
-    <!-- トースト通知（メッセージボックス） -->
+    <!-- モーダル5：データリセット確認（共有端末用） -->
     <!-- ========================================== -->
-    <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl font-bold text-xs sm:text-sm z-50 transition-all duration-300 opacity-0 pointer-events-none flex items-center gap-2.5 border border-slate-700">
-        <span id="toast-icon">★</span>
-        <span id="toast-msg">メッセージ</span>
+    <div id="reset-confirm-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-rose-200 text-center text-slate-900">
+            <div class="text-4xl mb-2">⚠️</div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-950 mb-2">きろくを けして さいしょから やりなおしますか？</h3>
+            <p class="text-xs sm:text-sm font-bold text-slate-600 mb-5">
+                いままでの ごうかくスタンプや コイン・アイテムが すべて リセットされます。
+            </p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeResetConfirmModal()" class="btn-ud bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-3 rounded-2xl text-xs sm:text-sm cursor-pointer">
+                    やめる
+                </button>
+                <button type="button" onclick="executeResetAllData()" class="btn-ud bg-rose-600 hover:bg-rose-500 text-white font-bold py-3 rounded-2xl text-xs sm:text-sm cursor-pointer">
+                    リセットする
+                </button>
+            </div>
+        </div>
     </div>
 
-    <!-- Firebase SDK (データの永続保存用) -->
+    <!-- クリップボードコピー用隠しテキストエリア -->
+    <textarea id="hidden-copy-buffer" class="fixed -left-[9999px] top-0 opacity-0" aria-hidden="true"></textarea>
+
+    <!-- 画面下部通知トースト -->
+    <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-2 text-xs sm:text-sm font-bold opacity-0 translate-y-4 pointer-events-none transition-all duration-300">
+        <span id="toast-icon" class="text-base">✓</span>
+        <span id="toast-msg">ほぞんしました</span>
+    </div>
+
+    <!-- Firebase SDK & ブラウザ永続ストレージ（IndexedDB）二重自動保存 -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // グローバル変数へのブリッジ（確実な認証セッション維持＆自動保存）
+        // ブラウザ内永続ストレージ（IndexedDB）ヘルパー（localStorage不使用で大容量・確実にブラウザ保存）
+        const BrowserDB = {
+            dbName: 'nishihara_nawatobi_browser_db',
+            storeName: 'records',
+            keyName: 'student_main_data',
+
+            open() {
+                return new Promise((resolve, reject) => {
+                    try {
+                        const req = indexedDB.open(this.dbName, 1);
+                        req.onupgradeneeded = (e) => {
+                            const db = e.target.result;
+                            if (!db.objectStoreNames.contains(this.storeName)) {
+                                db.createObjectStore(this.storeName);
+                            }
+                        };
+                        req.onsuccess = (e) => resolve(e.target.result);
+                        req.onerror = (e) => reject(e.target.error);
+                    } catch (err) {
+                        reject(err);
+                    }
+                });
+            },
+
+            async load() {
+                try {
+                    const db = await this.open();
+                    return await new Promise((resolve, reject) => {
+                        const tx = db.transaction(this.storeName, 'readonly');
+                        const store = tx.objectStore(this.storeName);
+                        const req = store.get(this.keyName);
+                        req.onsuccess = () => resolve(req.result || null);
+                        req.onerror = () => reject(req.error);
+                    });
+                } catch (e) {
+                    console.warn("IndexedDB load error:", e);
+                    return null;
+                }
+            },
+
+            async save(data) {
+                try {
+                    const db = await this.open();
+                    return await new Promise((resolve, reject) => {
+                        const tx = db.transaction(this.storeName, 'readwrite');
+                        const store = tx.objectStore(this.storeName);
+                        const req = store.put(data, this.keyName);
+                        req.onsuccess = () => resolve(true);
+                        req.onerror = () => reject(req.error);
+                    });
+                } catch (e) {
+                    console.warn("IndexedDB save error:", e);
+                    return false;
+                }
+            }
+        };
+
+        // グローバル変数へのブリッジ（ブラウザ即時保存 ＋ クラウド同期の二重保護）
         window.cloudStorage = {
             db: null,
             auth: null,
@@ -489,14 +563,44 @@
             initPromise: null,
             pendingState: null,
 
+            sanitizePayload(stateObj) {
+                return {
+                    profile: {
+                        grade: Number(stateObj.profile?.grade) || 1,
+                        classNum: Number(stateObj.profile?.classNum) || 1,
+                        number: Number(stateObj.profile?.number) || 1,
+                        name: String(stateObj.profile?.name || ""),
+                        charType: stateObj.profile?.charType || "cool"
+                    },
+                    profileConfigured: Boolean(stateObj.profileConfigured),
+                    completedTricks: Array.isArray(stateObj.completedTricks) ? [...stateObj.completedTricks] : [],
+                    coins: Number(stateObj.coins) || 0,
+                    gachaPullsCool: Number(stateObj.gachaPullsCool) || 0,
+                    gachaPullsCute: Number(stateObj.gachaPullsCute) || 0,
+                    unlockedItemsCool: Array.isArray(stateObj.unlockedItemsCool) ? [...stateObj.unlockedItemsCool] : [],
+                    unlockedItemsCute: Array.isArray(stateObj.unlockedItemsCute) ? [...stateObj.unlockedItemsCute] : [],
+                    itemCountsCool: { ...(stateObj.itemCountsCool || {}) },
+                    itemCountsCute: { ...(stateObj.itemCountsCute || {}) },
+                    currentTab: stateObj.currentTab || "front",
+                    soundEnabled: stateObj.soundEnabled !== false,
+                    updatedAt: Date.now()
+                };
+            },
+
             init() {
                 if (this.initPromise) return this.initPromise;
                 this.initPromise = (async () => {
+                    // 1. まずブラウザ内ストレージ（IndexedDB）から高速読み込み
+                    const localSaved = await BrowserDB.load();
+                    if (localSaved && window.onStorageReady) {
+                        window.onStorageReady(localSaved);
+                    }
+
+                    // 2. 続けてクラウド（Firestore）の初期化＆同期
                     try {
                         if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                            console.warn("Firebase config not found.");
                             this.isReady = true;
-                            if (window.onStorageReady) window.onStorageReady(null);
+                            if (!localSaved && window.onStorageReady) window.onStorageReady(null);
                             return;
                         }
                         const firebaseConfig = JSON.parse(__firebase_config);
@@ -504,7 +608,6 @@
                         this.auth = getAuth(app);
                         this.db = getFirestore(app);
 
-                        // 既存のログインセッションがあれば優先して再利用し、同じuidを維持する
                         const existingUser = await new Promise((resolve) => {
                             const unsub = onAuthStateChanged(this.auth, (u) => {
                                 unsub();
@@ -524,89 +627,79 @@
 
                         this.isReady = true;
 
-                        // 初期化完了前に保存リクエストが溜まっていた場合は先に保存を実行
                         if (this.pendingState) {
                             const toSave = this.pendingState;
                             this.pendingState = null;
                             await this.saveUserData(toSave);
+                            return;
                         }
 
-                        // ユーザー固有パスからデータ読み込み（RULE 1）
-                        const savedData = await this.loadUserData();
-                        if (window.onStorageReady) {
-                            window.onStorageReady(savedData);
+                        // クラウド側にもデータがあれば新しい方を採用してブラウザ側にも反映
+                        const cloudSaved = await this.loadUserData();
+                        if (cloudSaved && (!localSaved || (cloudSaved.updatedAt || 0) > (localSaved.updatedAt || 0))) {
+                            await BrowserDB.save(cloudSaved);
+                            if (window.onStorageReady) {
+                                window.onStorageReady(cloudSaved);
+                            }
+                        } else if (!localSaved && window.onStorageReady) {
+                            window.onStorageReady(null);
                         }
                     } catch (err) {
-                        console.error("Cloud init error:", err);
+                        console.warn("Cloud init fallback to browser storage:", err);
                         this.isReady = true;
-                        if (window.onStorageReady) window.onStorageReady(null);
+                        if (!localSaved && window.onStorageReady) {
+                            window.onStorageReady(null);
+                        }
                     }
                 })();
                 return this.initPromise;
             },
 
             async loadUserData() {
-                if (!this.db || !this.user) return null;
+                const localSaved = await BrowserDB.load();
+                if (!this.db || !this.user) return localSaved;
                 try {
                     const docRef = doc(this.db, 'artifacts', this.appId, 'users', this.user.uid, 'nawatobi_records', 'main_profile');
                     const snap = await getDoc(docRef);
                     if (snap.exists()) {
-                        return snap.data();
+                        const cloudData = snap.data();
+                        if (!localSaved || (cloudData.updatedAt || 0) >= (localSaved.updatedAt || 0)) {
+                            return cloudData;
+                        }
                     }
                 } catch (e) {
-                    console.error("Load error:", e);
+                    console.warn("Cloud load error:", e);
                 }
-                return null;
+                return localSaved;
             },
 
             async saveUserData(stateObj) {
                 const syncText = document.getElementById("sync-text");
                 if (syncText) syncText.textContent = "ほぞんちゅう…";
 
+                const payload = this.sanitizePayload(stateObj);
+
+                // 1. ブラウザ（IndexedDB）へ即座に保存（通信や認証待ちなし）
+                const browserOk = await BrowserDB.save(payload);
+                if (browserOk && syncText) {
+                    const g = payload.profile.grade;
+                    syncText.textContent = g >= 4 ? "保存完了" : "ほぞんかんりょう";
+                }
+
+                // 2. バックグラウンドでクラウド（Firestore）にも同期保存
                 if (!this.isReady) {
-                    this.pendingState = JSON.parse(JSON.stringify(stateObj));
-                    await this.init();
+                    this.pendingState = payload;
+                    this.init();
                     return;
                 }
 
-                if (!this.db || !this.user) {
-                    if (syncText) syncText.textContent = "みせつぞく";
-                    return;
-                }
-
-                try {
-                    const docRef = doc(this.db, 'artifacts', this.appId, 'users', this.user.uid, 'nawatobi_records', 'main_profile');
-                    const payload = {
-                        profile: {
-                            grade: Number(stateObj.profile?.grade) || 1,
-                            classNum: Number(stateObj.profile?.classNum) || 1,
-                            number: Number(stateObj.profile?.number) || 1,
-                            name: String(stateObj.profile?.name || ""),
-                            charType: stateObj.profile?.charType || "cool"
-                        },
-                        profileConfigured: Boolean(stateObj.profileConfigured),
-                        completedTricks: Array.isArray(stateObj.completedTricks) ? [...stateObj.completedTricks] : [],
-                        coins: Number(stateObj.coins) || 0,
-                        gachaPullsCool: Number(stateObj.gachaPullsCool) || 0,
-                        gachaPullsCute: Number(stateObj.gachaPullsCute) || 0,
-                        unlockedItemsCool: Array.isArray(stateObj.unlockedItemsCool) ? [...stateObj.unlockedItemsCool] : [],
-                        unlockedItemsCute: Array.isArray(stateObj.unlockedItemsCute) ? [...stateObj.unlockedItemsCute] : [],
-                        itemCountsCool: { ...(stateObj.itemCountsCool || {}) },
-                        itemCountsCute: { ...(stateObj.itemCountsCute || {}) },
-                        currentTab: stateObj.currentTab || "front",
-                        soundEnabled: stateObj.soundEnabled !== false,
-                        updatedAt: Date.now()
-                    };
-
-                    await setDoc(docRef, payload, { merge: true });
-
-                    if (syncText) {
-                        const g = payload.profile.grade;
-                        syncText.textContent = g >= 4 ? "保存完了" : "ほぞんかんりょう";
+                if (this.db && this.user) {
+                    try {
+                        const docRef = doc(this.db, 'artifacts', this.appId, 'users', this.user.uid, 'nawatobi_records', 'main_profile');
+                        await setDoc(docRef, payload, { merge: true });
+                    } catch (e) {
+                        console.warn("Cloud sync error (saved in browser):", e);
                     }
-                } catch (e) {
-                    console.error("Save error:", e);
-                    if (syncText) syncText.textContent = "ほぞんエラー";
                 }
             }
         };
@@ -1230,15 +1323,19 @@
                 });
             }
             tempSelectedCharType = appState.profile.charType || "cool";
-            document.getElementById("sound-toggle").textContent = appState.soundEnabled ? "🔊" : "🔇";
+            const soundBtn = document.getElementById("sound-toggle");
+            if (soundBtn) soundBtn.textContent = appState.soundEnabled ? "🔊" : "🔇";
             renderAll();
 
             // 初回未設定のときだけプロフィール入力モーダルを表示（2回目以降は自動スキップ）
             const hasSavedProfile = Boolean(appState.profileConfigured) || Boolean(appState.profile.name && appState.profile.name.trim().length > 0);
-            if (!hasSavedProfile) {
-                openProfileModal();
-            } else {
-                document.getElementById("profile-modal").classList.add("hidden");
+            const profileModal = document.getElementById("profile-modal");
+            if (profileModal) {
+                if (!hasSavedProfile) {
+                    openProfileModal();
+                } else {
+                    profileModal.classList.add("hidden");
+                }
             }
         };
 
@@ -1750,15 +1847,22 @@
 
         function openProfileModal() {
             const modal = document.getElementById("profile-modal");
-            document.getElementById("input-grade").value = appState.profile.grade;
-            document.getElementById("input-class").value = appState.profile.classNum;
-            document.getElementById("input-number").value = appState.profile.number;
-            document.getElementById("input-name").value = appState.profile.name;
-            selectCharTypeInModal(appState.profile.charType || "cool");
+            if (!modal) return;
+
+            initProfileSelects();
+
+            document.getElementById("input-grade").value = String(appState.profile.grade || 1);
+            document.getElementById("input-class").value = String(appState.profile.classNum || 1);
+            document.getElementById("input-number").value = String(appState.profile.number || 1);
+            document.getElementById("input-name").value = appState.profile.name || "";
+
+            tempSelectedCharType = appState.profile.charType || "cool";
+            selectCharTypeInModal(tempSelectedCharType);
             previewGradeChange();
 
-            // すでに設定済みの場合は「とじる」ボタンも表示して強制しない
+            // すでに設定済みの場合は「とじる」ボタンと「リセット」ボタンを表示して強制しない
             const cancelBtn = document.getElementById("btn-cancel-profile");
+            const resetBtn = document.getElementById("btn-reset-data");
             if (cancelBtn) {
                 if (appState.profileConfigured) {
                     cancelBtn.classList.remove("hidden");
@@ -1766,11 +1870,54 @@
                     cancelBtn.classList.add("hidden");
                 }
             }
+            if (resetBtn) {
+                if (appState.profileConfigured) {
+                    resetBtn.classList.remove("hidden");
+                } else {
+                    resetBtn.classList.add("hidden");
+                }
+            }
             modal.classList.remove("hidden");
         }
 
         function closeProfileModal() {
             document.getElementById("profile-modal").classList.add("hidden");
+        }
+
+        function openResetConfirmModal() {
+            document.getElementById("reset-confirm-modal").classList.remove("hidden");
+        }
+
+        function closeResetConfirmModal() {
+            document.getElementById("reset-confirm-modal").classList.add("hidden");
+        }
+
+        function executeResetAllData() {
+            appState = {
+                profile: {
+                    grade: 1,
+                    classNum: 1,
+                    number: 1,
+                    name: "",
+                    charType: "cool"
+                },
+                profileConfigured: false,
+                completedTricks: [],
+                coins: 0,
+                gachaPullsCool: 0,
+                gachaPullsCute: 0,
+                unlockedItemsCool: [],
+                unlockedItemsCute: [],
+                itemCountsCool: {},
+                itemCountsCute: {},
+                currentTab: "front",
+                soundEnabled: appState.soundEnabled
+            };
+            persistState();
+            closeResetConfirmModal();
+            renderAll();
+            openProfileModal();
+            showToast("🔄", "きろくを リセットしました");
         }
 
         function previewGradeChange() {
@@ -1979,6 +2126,13 @@
                 console.error("Copy failed:", err);
                 showToast("⚠️", "コピーに しっぱいしました");
             }
+        }
+
+        function openGoogleSheetWithCopy() {
+            copyForGoogleSheets(true);
+            playSound("stamp");
+            showToast("📊", "コピーしました！ひらいたシートで 貼り付け(Ctrl+V) してね！");
+            window.open("https://sheets.new", "_blank", "noopener,noreferrer");
         }
 
         function fireConfetti() {
